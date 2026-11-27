@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ICM Escola de Música</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* brand: ICM logo, black with bright green #3FCF1E and white */
+/* VOICE occasion: a neighbourhood music school inviting families in
+   IDEA the school's stage: instruments under warm lights, a poster on the door
+   PICTURE an illustrated stage with drum kit, keyboard, guitar and mic stand
+   COLOUR black stage, ICM orange #3FCF1E leading, ICM green #1d8a10 supporting, warm paper for the lower sections
+   TYPE Anton + Poppins (the ICM apps' lettering)
+   LAYOUT laptop: title and buttons left, stage right in one black band; phone: title, stage, buttons */
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ee,#121214);--card:light-dark(#fff,#1d1d21);--soft:light-dark(#efe9e1,#26262b);--ink:light-dark(#18181b,#f3f3f5);--mut:light-dark(#66666e,#a8a8b2);--line:light-dark(#e4ddd2,#30303a);--or:#3FCF1E;--orl:light-dark(#e2f7da,#17301a);--gr:light-dark(#1d8a10,#5fe03d);--grl:light-dark(#dff4e6,#173222);--blk:#0b0b0c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+.band{padding-block:clamp(36px,5vw,72px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1180px;margin:0 auto}
+h1,h2{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:1.02;letter-spacing:-.01em;margin:0}
+h2{font-size:clamp(32px,5vw,48px)}
+.lead{font-size:17px;color:var(--mut);max-width:60ch;margin:10px 0 0}
+nav{background:var(--blk);color:#fff;padding:12px max(5vw,16px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.mark{display:flex;gap:4px;align-items:center}
+.mark span{font-family:Anton,Impact,sans-serif;font-size:22px;line-height:1;padding:5px 9px 3px;color:#fff}
+.mark .a{background:var(--or);transform:rotate(-2deg)}.mark .b{background:var(--gr);transform:rotate(1.5deg)}
+nav .sp{flex:1}
+nav a.l{text-decoration:none;font-weight:600;font-size:14px;opacity:.85;padding:8px 4px}
+nav a.l:hover{opacity:1}
+.hero{background:var(--blk);color:#fff;padding-top:clamp(20px,3vw,40px);padding-bottom:0}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:end}
+
+.hero .txt{padding-bottom:clamp(24px,4vw,48px);display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;justify-content:space-between}.hero .txt p{margin:0}.hero .txt .cta{margin-top:0}
+.heroimg{display:block;width:100%;height:auto;border-radius:22px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hero h1{font-size:clamp(52px,9vw,104px)}
+.hero h1 .o{color:#fff}
+.hero h1 .g{color:var(--or)}
+.hero p{font-size:18px;color:#d7d7de;margin:18px 0 0;max-width:34ch}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:12px 22px;border-radius:14px;font-weight:800;font-size:16px;text-decoration:none;border:0;cursor:pointer}
+.btn.o{background:var(--or);color:#0b0b0c}.btn.w{background:#25D366;color:#063}.btn.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #ffffff55}
+.btn:hover{filter:brightness(1.06)}
+.stage{position:relative;aspect-ratio:16/11;width:100%}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin-top:26px}
+.course{background:var(--card);border-radius:20px;padding:18px;display:flex;gap:14px;align-items:center;border:1px solid var(--line)}
+.course .ic{flex:none;width:58px;height:58px;border-radius:16px;display:grid;place-items:center;background:var(--orl);color:var(--gr)}
+.course .ic.g{background:var(--blk);color:var(--or)}
+.course b{display:block;font-size:18px;line-height:1.25}
+.course small{color:var(--mut);font-size:14px}
+.course .app{display:inline-block;margin-top:4px;font-size:12.5px;font-weight:700;color:var(--gr)}
+.get{background:var(--blk);color:#fff}
+.get .lead{color:#c9c9d2}
+.perks{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));margin-top:26px}
+.perk{background:#1e1e22;border-radius:20px;padding:18px}
+.perk b{display:block;font-size:17px;margin-top:8px}
+.perk p{margin:4px 0 0;color:#c9c9d2;font-size:15px}
+.num{font-family:Anton,Impact,sans-serif;font-size:40px;line-height:1;color:var(--or)}
+.apps{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));margin-top:30px}
+.appc{background:#1e1e22;border-radius:24px;padding:18px;display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:center}
+@media(max-width:430px){.appc{grid-template-columns:minmax(0,1fr)}.phone{margin:0 auto}}
+.phone{width:150px;height:280px;border-radius:26px;background:#f6f3ee;border:6px solid #2c2c31;overflow:hidden;position:relative;color:#18181b}
+.phone .bar{height:18px;display:flex;justify-content:space-between;padding:3px 10px;font-size:9px;font-weight:700}
+.phone .hd{display:flex;gap:3px;padding:6px 8px}
+.phone .hd i{font-style:normal;font-family:Anton,Impact,sans-serif;color:#fff;font-size:13px;padding:2px 5px 0}
+.phone .hd .a{background:var(--or);color:#0b0b0c}.phone .hd .b{background:#0b0b0c}
+.phone .tabs{display:flex;gap:3px;padding:0 8px}
+.phone .tabs span{font-size:8px;font-weight:700;background:#fff;border-radius:6px;padding:3px 5px}
+.phone .tabs span.on{background:#0b0b0c;color:#fff}
+.phone svg{display:block;width:100%}
+.appc h3{margin:0;font-size:20px}
+.appc .for{display:inline-block;margin:6px 0 8px;font-size:13px;font-weight:700;color:#7fe0a5}
+.appc ul{margin:0;padding-left:18px;color:#d4d4dc;font-size:15px}
+.appc li{margin:3px 0}
+.teach{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));margin-top:26px}
+.t{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;gap:14px;align-items:center}
+.av{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-family:Anton,Impact,sans-serif;font-size:24px;color:#0b0b0c;background:var(--or)}
+.av.g{background:#1d8a10;color:#fff}
+.t:has(.ph){flex-direction:column;align-items:stretch;padding:0;overflow:hidden;gap:0}.t .ph{width:100%;aspect-ratio:1;object-fit:cover;display:block}.t:has(.ph)>div{padding:16px 18px 18px}.av.k{background:#2c2c31}
+.t b{display:block;font-size:18px}.t small{display:block;color:var(--mut);font-size:14px}
+.t .role{font-size:12.5px;font-weight:700;color:var(--gr)}
+.book{background:var(--orl)}
+.bk{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);margin-top:6px}
+@media(min-width:900px){.bk{grid-template-columns:minmax(0,4fr) minmax(0,6fr);align-items:start}}
+.steps{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:12px}
+.steps li{display:flex;gap:12px;align-items:flex-start;font-size:16px}
+.steps .n{flex:none;width:32px;height:32px;border-radius:50%;background:var(--blk);color:var(--or);display:grid;place-items:center;font-weight:800}
+.form{background:var(--card);border-radius:22px;padding:20px;border:1px solid var(--line)}
+.form h3{margin:0 0 4px;font-size:18px}
+.q{margin-top:18px}
+.q>p{margin:0 0 8px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:8px 14px;min-height:44px;cursor:pointer;font-weight:600;font-size:15px}
+.chip[aria-pressed=true]{border-color:var(--or);background:var(--orl)}
+.chip small{display:block;font-size:12px;font-weight:400;color:var(--mut)}
+label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-top:12px}
+input,select,textarea{display:block;width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:10px 12px;font-size:16px;margin-top:5px;color:var(--ink)}
+.two{display:grid;gap:0 12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.sum{background:var(--soft);border-radius:14px;padding:12px 14px;margin-top:16px;font-size:15px}
+.send{width:100%;margin-top:14px;min-height:56px;font-size:17px}
+.send[aria-disabled=true]{opacity:.45;pointer-events:none}
+.note{color:var(--mut);font-size:13.5px;text-align:center;margin:8px 0 0}
+.contact .in{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:880px){.contact .in{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}}
+.ct{display:grid;gap:10px}
+.ct a,.ct div{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;text-decoration:none;font-weight:600}
+.ct small{display:block;color:var(--mut);font-weight:400;font-size:13.5px}
+.ct .ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--orl);color:var(--gr)}
+footer{background:var(--blk);color:#a8a8b2;text-align:center;font-size:14px;padding:26px 16px}
+footer b{color:#fff}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.light{animation:none!important}}
+.light{animation:sway 5s ease-in-out infinite alternate;transform-origin:50% 0}
+@keyframes sway{from{opacity:.55}to{opacity:.9}}
+</style>
+</head>
+<body>
+<nav>
+  <a href="#" class="mark" aria-label="ICM, Instituto Chrischner de Música"><img src="logo-icm.jpg" alt="ICM Instituto Chrischner de Música" width="48" height="48" style="border-radius:50%;display:block"></a>
+  <div class="sp"></div>
+  <a class="l" href="#cursos">Cursos</a>
+  <a class="l" href="#recebe">O que você recebe</a>
+  <a class="l" href="#professores">Professores</a>
+  <a class="l" href="#agendar">Agendar</a>
+</nav>
+
+<header class="band hero">
+  <div class="in">
+    <h1 class="sr">ICM Escola de Música · Instituto Chrischner de Música</h1>
+    <img class="heroimg" src="hero.jpg" srcset="hero-900.jpg 900w, hero.jpg 1672w" sizes="(min-width:1180px) 1120px, 100vw" alt="Alunos do Instituto Chrischner de Música tocando canto, violão, guitarra, baixo, bateria, teclado, saxofone e violino no palco" width="1672" height="941">
+    <div class="txt">
+      <p>Aulas de instrumentos e canto para todas as idades, com professores capacitados e aplicativos para treinar em casa.</p>
+      <div class="cta">
+        <a class="btn o" href="#agendar">Agende sua aula experimental</a>
+        <a class="btn ghost" href="#recebe">Ver o que o aluno recebe</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="cursos">
+  <div class="in">
+    <h2>Cursos</h2>
+    <p class="lead">Sete cursos, do primeiro contato com a música até quem já toca e quer ir além. Crianças, jovens e adultos.</p>
+    <div class="grid" id="courses"></div>
+  </div>
+</section>
+
+<section class="band get" id="recebe">
+  <div class="in">
+    <h2>O que o aluno recebe</h2>
+    <p class="lead">A aula não acaba quando você sai da escola. Cada aluno ganha o app do seu curso para treinar em casa todos os dias.</p>
+    <div class="perks">
+      <div class="perk"><div class="num">1</div><b>Aula com professor</b><p>Aula semanal na escola, no seu nível, com quem ensina o seu instrumento.</p></div>
+      <div class="perk"><div class="num">2</div><b>App de treino em casa</b><p>Exercícios guiados no celular para o tempo entre uma aula e outra render.</p></div>
+      <div class="perk"><div class="num">3</div><b>Audições e apresentações</b><p>Ensaios abertos, audições e apresentações: momentos únicos para tocar e cantar em público.</p></div>
+    </div>
+    <div class="apps">
+      <div class="appc">
+        <div class="phone" aria-hidden="true">
+          <div class="bar"><span>9:41</span><span>●●●</span></div>
+          <div class="hd"><i class="a">Harmonia</i><i class="b">Vocal</i></div>
+          <div class="tabs"><span class="on">Escalas</span><span>Acordes</span><span>2ª voz</span></div>
+          <svg viewBox="0 0 140 190" id="kbd"></svg>
+        </div>
+        <div>
+          <h3>Harmonia Vocal</h3>
+          <span class="for">Canto, teclado, violão, guitarra, baixo e saxofone</span>
+          <ul>
+            <li>Teclado interativo que acende cada escala e acorde</li>
+            <li>Segunda voz e harmonia passo a passo</li>
+            <li>Lições curtas para estudar sozinho em casa</li>
+          </ul>
+        </div>
+      </div>
+      <div class="appc">
+        <div class="phone" aria-hidden="true">
+          <div class="bar"><span>9:41</span><span>●●●</span></div>
+          <div class="hd"><i class="a">Bateria</i><i class="b">em Casa</i></div>
+          <div class="tabs"><span class="on">Grooves</span><span>Metrônomo</span><span>Kids</span></div>
+          <svg viewBox="0 0 140 190" id="drm"></svg>
+        </div>
+        <div>
+          <h3>Bateria em Casa</h3>
+          <span class="for">Bateria</span>
+          <ul>
+            <li>Bateria na tela para tocar com os dedos</li>
+            <li>Metrônomo e grooves que acendem no tempo</li>
+            <li>Modo infantil, colorido, a partir de 5 anos</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="professores">
+  <div class="in">
+    <h2>Professores</h2>
+    <div class="teach">
+      <div class="t"><img class="ph" src="prof/keila.jpg" alt="Keila Chrischner"><div><span class="role">Sócia proprietária</span><b>Keila Chrischner</b><small>Canto e teclado iniciante e infantil</small></div></div>
+      <div class="t"><img class="ph" src="prof/vinicius.jpg" alt="Vinicius Chrischner"><div><span class="role">Sócio proprietário</span><b>Vinicius Chrischner</b><small>Bateria</small></div></div>
+      <div class="t"><img class="ph" src="prof/felipe.jpg" alt="Felipe Malho"><div><span class="role">Professor</span><b>Felipe Malho</b><small>Guitarra, violão e baixo</small></div></div>
+      <div class="t"><img class="ph" src="prof/emerson.jpg" alt="Emerson"><div><span class="role">Professor</span><b>Emerson</b><small>Saxofone</small></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band book" id="agendar">
+  <div class="in bk">
+    <div>
+      <h2>Agende sua aula experimental</h2>
+      <p class="lead">Responda 5 perguntas rápidas. Suas respostas chegam direto no WhatsApp da escola, e a gente entra em contato para combinar o dia da sua aula.</p>
+      <ol class="steps">
+        <li><span class="n">1</span><span>Escolha o instrumento</span></li>
+        <li><span class="n">2</span><span>Conte um pouco da sua experiência e da sua disponibilidade</span></li>
+        <li><span class="n">3</span><span>Envie pelo WhatsApp. Entraremos em contato!</span></li>
+      </ol>
+    </div>
+    <div class="form" id="form"></div>
+  </div>
+</section>
+
+<section class="band contact">
+  <div class="in">
+    <div>
+      <h2>Fale com a gente</h2>
+      <p class="lead">Venha conhecer a escola. Tire suas dúvidas pelo WhatsApp ou passe aqui.</p>
+    </div>
+    <div class="ct">
+      <a href="https://wa.me/5515998009502" target="_blank" rel="noopener"><span class="ic">💬</span><span>WhatsApp<small>(15) 99800-9502</small></span></a>
+      <div><span class="ic">📍</span><span>Endereço<small>Rua Coronel Crescêncio, 189, Centro</small></span></div>
+      <a href="https://www.instagram.com/icm_institutochrischner/" target="_blank" rel="noopener"><span class="ic">📷</span><span>Instagram<small>@icm_institutochrischner</small></span></a>
+    </div>
+  </div>
+</section>
+
+<footer><img src="logo-icm-h.jpg" alt="ICM Instituto Chrischner de Música" style="max-width:min(100%,420px);display:block;margin:0 auto 10px"><b>ICM · Instituto Chrischner de Música</b><br>Aulas de instrumentos e canto para todas as idades</footer>
+
+<script>
+{
+const WA='5515998009502';
+const COURSES=[
+ {n:'Canto',p:'Keila Chrischner',app:'Harmonia Vocal',k:'mic'},
+ {n:'Teclado iniciante e infantil',s:'Teclado',p:'Keila Chrischner',app:'Harmonia Vocal',k:'keys'},
+ {n:'Bateria',p:'Vinicius Chrischner',app:'Bateria em Casa',k:'drum',g:1},
+ {n:'Violão',p:'Felipe Malho',app:'Harmonia Vocal',k:'guitar',g:1},
+ {n:'Guitarra',p:'Felipe Malho',app:'Harmonia Vocal',k:'guitar'},
+ {n:'Baixo',p:'Felipe Malho',app:'Harmonia Vocal',k:'bass',g:1},
+ {n:'Saxofone',p:'Emerson',app:'Harmonia Vocal',k:'sax'}];
+const ICO={
+ mic:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>',
+ keys:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 5v14M12 5v14M17 5v14"/><path d="M5.5 5v8M10 5v8M15 5v8M19.5 5v8" stroke-width="3"/></svg>',
+ drum:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="9" rx="8" ry="3"/><path d="M4 9v7c0 1.7 3.6 3 8 3s8-1.3 8-3V9"/><path d="M8 2l3 6M16 2l-3 6"/></svg>',
+ guitar:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 4l-7 7"/><circle cx="9" cy="15" r="5"/><circle cx="9" cy="15" r="1.4"/><path d="M18 2l4 4"/></svg>',
+ sax:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2h3l-1 2"/><path d="M16 4l-4 9a4 4 0 1 1-7-3l2-2"/><path d="M11 9h1M10 11h1"/></svg>',
+ bass:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 3l-9 9"/><path d="M12 12c-3-1-7 1-7 5s3 5 5 4 4-4 2-9z"/><path d="M19 2l3 3"/></svg>'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('courses').innerHTML=COURSES.map(c=>`<div class="course"><div class="ic${c.g?' g':''}">${ICO[c.k]}</div><div><b>${esc(c.n)}</b><small>com ${esc(c.p)}</small><span class="app">App: ${esc(c.app)}</span></div></div>`).join('');
+
+/* stage illustration */
+const st=document.getElementById('stage')||document.createElementNS('http://www.w3.org/2000/svg','svg');
+let s='<defs><linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a30"/><stop offset="1" stop-color="#161619"/></linearGradient><linearGradient id="lt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd7a8" stop-opacity=".55"/><stop offset="1" stop-color="#ffd7a8" stop-opacity="0"/></linearGradient><linearGradient id="cym" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c79a2b"/><stop offset="1" stop-color="#f3d36b"/></linearGradient></defs>';
+s+='<polygon class="light" points="150,0 190,0 300,360 40,360" fill="url(#lt)"/><polygon class="light" points="450,0 490,0 620,360 360,360" fill="url(#lt)" style="animation-delay:-2s"/>';
+s+='<rect x="0" y="330" width="640" height="110" fill="url(#fl)"/><rect x="0" y="328" width="640" height="4" fill="#3FCF1E"/>';
+/* keyboard left */
+s+='<rect x="30" y="250" width="190" height="16" rx="3" fill="#1b1b1f"/><rect x="34" y="236" width="182" height="20" rx="2" fill="#f6f3ee"/>';
+for(let i=0;i<14;i++)s+=`<line x1="${34+i*13}" y1="236" x2="${34+i*13}" y2="256" stroke="#c9c2b6"/>`;
+[0,1,3,4,5,7,8,10,11,12].forEach(i=>{s+=`<rect x="${43+i*13}" y="236" width="8" height="12" fill="#18181b"/>`});
+s+='<path d="M60 266l-14 64M190 266l14 64M60 266h130" stroke="#3a3a42" stroke-width="5" fill="none"/>';
+/* mic stand */
+s+='<path d="M300 330v-150" stroke="#55555f" stroke-width="5"/><path d="M280 330h40" stroke="#55555f" stroke-width="6" stroke-linecap="round"/><path d="M300 190l26-22" stroke="#55555f" stroke-width="5"/><rect x="316" y="146" width="22" height="34" rx="11" transform="rotate(-40 327 163)" fill="#3FCF1E"/>';
+/* drum kit right */
+s+='<ellipse cx="520" cy="300" rx="62" ry="62" fill="#1d8a10"/><ellipse cx="520" cy="300" rx="50" ry="50" fill="#f6f3ee"/><ellipse cx="520" cy="300" rx="50" ry="50" fill="none" stroke="#156b0b" stroke-width="3"/><text x="520" y="310" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="30" fill="#3FCF1E">ICM</text>';
+s+='<rect x="430" y="232" width="44" height="34" rx="6" fill="#156b0b"/><ellipse cx="452" cy="232" rx="22" ry="7" fill="#e9e3d8"/>';
+s+='<rect x="566" y="226" width="44" height="34" rx="6" fill="#156b0b"/><ellipse cx="588" cy="226" rx="22" ry="7" fill="#e9e3d8"/>';
+s+='<path d="M410 330V200M600 330V170" stroke="#77777f" stroke-width="3"/><ellipse cx="410" cy="200" rx="34" ry="6" fill="url(#cym)"/><ellipse cx="600" cy="170" rx="34" ry="6" fill="url(#cym)"/>';
+/* guitar leaning */
+s+='<g transform="rotate(-14 250 300)"><rect x="244" y="140" width="11" height="120" fill="#3b2a1d"/><rect x="240" y="128" width="19" height="20" rx="3" fill="#2a1d14"/><path d="M250 250c-30 0-40 22-34 42s16 22 20 34c4 14 34 14 38 0 4-12 16-14 20-34s-4-42-44-42z" fill="#d9d4ca"/><circle cx="250" cy="282" r="9" fill="#18181b"/></g>';
+/* notes */
+[[110,120,'#3FCF1E'],[380,90,'#1d8a10'],[560,110,'#f6f3ee']].forEach(([x,y,c])=>{s+=`<g fill="${c}"><ellipse cx="${x}" cy="${y+30}" rx="9" ry="7" transform="rotate(-20 ${x} ${y+30})"/><rect x="${x+7}" y="${y}" width="3" height="30"/><path d="M${x+10} ${y}q12 6 8 18" stroke="${c}" stroke-width="3" fill="none"/></g>`});
+st.innerHTML=s;
+
+/* phone screens */
+let k='<rect x="8" y="8" width="124" height="60" rx="8" fill="#fff"/><text x="16" y="24" font-size="9" font-weight="700" fill="#18181b" font-family="Poppins">Escala de Dó maior</text><text x="16" y="38" font-size="7.5" fill="#66666e" font-family="Poppins">Toque e cante junto</text>';
+['C','D','E','F','G','A','B'].forEach((n,i)=>{k+=`<circle cx="${20+i*16}" cy="54" r="7" fill="${i<4?'#3FCF1E':'#efe9e1'}"/><text x="${20+i*16}" y="57" font-size="7" text-anchor="middle" fill="${i<4?'#fff':'#18181b'}" font-family="Poppins" font-weight="700">${n}</text>`});
+for(let i=0;i<10;i++)k+=`<rect x="${8+i*12.4}" y="80" width="12" height="70" rx="2" fill="${[0,2,4].includes(i)?'#ffd2bf':'#fff'}" stroke="#d6cfc3"/>`;
+[0,1,3,4,5,7,8].forEach(i=>{k+=`<rect x="${16+i*12.4}" y="80" width="8" height="42" rx="1.5" fill="#18181b"/>`});
+k+='<rect x="8" y="160" width="124" height="22" rx="8" fill="#1d8a10"/><text x="70" y="174" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="700" font-family="Poppins">▶ Tocar escala</text>';
+document.getElementById('kbd').innerHTML=k;
+let d='<rect x="8" y="8" width="124" height="34" rx="8" fill="#fff"/><text x="16" y="22" font-size="9" font-weight="700" fill="#18181b" font-family="Poppins">Groove de rock</text><text x="16" y="34" font-size="7.5" fill="#66666e" font-family="Poppins">90 BPM</text><text x="124" y="30" font-size="16" text-anchor="end" fill="#3FCF1E" font-family="Anton">90</text>';
+const rows=[['Prato',[1,1,1,1,1,1,1,1]],['Caixa',[0,0,1,0,0,0,1,0]],['Bumbo',[1,0,0,0,1,1,0,0]]];
+rows.forEach(([n,a],r)=>{d+=`<text x="10" y="${62+r*22}" font-size="7" fill="#66666e" font-family="Poppins">${n}</text>`;a.forEach((v,i)=>{d+=`<rect x="${38+i*12}" y="${54+r*22}" width="10" height="12" rx="3" fill="${v?(i<3?'#3FCF1E':'#1d8a10'):'#efe9e1'}"/>`})});
+d+='<ellipse cx="70" cy="146" rx="30" ry="18" fill="#1d8a10"/><ellipse cx="70" cy="144" rx="24" ry="13" fill="#f6f3ee"/><ellipse cx="32" cy="132" rx="16" ry="5" fill="#e3b94a"/><ellipse cx="108" cy="128" rx="18" ry="5" fill="#e3b94a"/>';
+d+='<rect x="8" y="168" width="124" height="16" rx="7" fill="#3FCF1E"/><text x="70" y="179" font-size="8" text-anchor="middle" fill="#fff" font-weight="700" font-family="Poppins">▶ Tocar junto</text>';
+document.getElementById('drm').innerHTML=d;
+
+/* booking form */
+const DAYS=['Seg','Ter','Qua','Qui','Sex','Sáb'],PER=[['Manhã','8h às 12h'],['Tarde','13h às 18h'],['Noite','18h às 21h']];
+const QS=[['toca','Já canta ou toca?',['Sim','Um pouco','Ainda não']],['aula','Já fez aula de música?',['Sim','Não']],['inst','Tem instrumento em casa?',['Sim','Não','Não preciso (canto)']]];
+const S={c:null,d:[],p:[],toca:null,aula:null,inst:null};
+const F=document.getElementById('form');
+function msg(){const v=id=>document.getElementById(id).value.trim();const c=COURSES.find(x=>x.n===S.c);
+ return `*AULA EXPERIMENTAL · ICM*\n\n🎵 Instrumento: ${S.c} (prof. ${c?c.p:'-'})\n🎤 Já canta ou toca? ${S.toca||'-'}\n📚 Já fez aula? ${S.aula||'-'}\n🎸 Tem instrumento? ${S.inst||'-'}\n📅 Disponibilidade: ${S.d.join(', ')||'qualquer dia'} · ${S.p.join(', ')||'qualquer período'}\n\n👤 Nome: ${v('fn')}\nIdade: ${v('fi')||'-'}${v('fr')?'\nResponsável: '+v('fr'):''}\nWhatsApp: ${v('ft')}${v('fo')?'\nObs: '+v('fo'):''}`}
+function chips(key,opts){return `<div class="chips">${opts.map(o=>`<button type="button" class="chip" data-k="${key}" data-v="${esc(o)}" aria-pressed="${S[key]===o}">${esc(o)}</button>`).join('')}</div>`}
+function draw(){
+ F.innerHTML=`<h3>Aula experimental gratuita</h3><p class="note" style="text-align:left;margin:0">Responda e envie. Entraremos em contato!</p>
+ <div class="q"><p>1. Qual instrumento?</p><div class="chips">${COURSES.map(c=>`<button type="button" class="chip" data-c="${esc(c.n)}" aria-pressed="${S.c===c.n}">${esc(c.s||c.n)}<small>${esc(c.p.split(' ')[0])}</small></button>`).join('')}</div></div>
+ ${QS.map(([k,t,o],i)=>`<div class="q"><p>${i+2}. ${t}</p>${chips(k,o)}</div>`).join('')}
+ <div class="q"><p>5. Qual sua disponibilidade?</p><div class="chips">${DAYS.map(x=>`<button type="button" class="chip" data-d="${x}" aria-pressed="${S.d.includes(x)}">${x}</button>`).join('')}</div>
+ <div class="chips" style="margin-top:8px">${PER.map(([x,h])=>`<button type="button" class="chip" data-p="${x}" aria-pressed="${S.p.includes(x)}">${x}<small>${h}</small></button>`).join('')}</div></div>
+ <div class="q"><p>Seus dados</p>
+ <label for="fn">Nome de quem vai fazer a aula<input id="fn" autocomplete="name"></label>
+ <div class="two"><label for="fi">Idade<input id="fi" inputmode="numeric" maxlength="3"></label><label for="ft">Seu WhatsApp<input id="ft" inputmode="tel" autocomplete="tel" placeholder="(15) 90000-0000"></label></div>
+ <label for="fr" id="lr" style="display:none">Nome do responsável<input id="fr"></label>
+ <label for="fo">Quer contar mais alguma coisa? (opcional)<textarea id="fo" rows="2"></textarea></label></div>
+ <div class="sum" id="sum"></div>
+ <a class="btn w send" id="go" target="_blank" rel="noopener" aria-disabled="true" href="#">Enviar pelo WhatsApp</a>
+ <p class="note">Abre o seu WhatsApp com as respostas prontas. É só tocar em enviar.</p>`;
+ F.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{S.c=b.dataset.c;if(S.c==='Canto')S.inst='Não preciso (canto)';keep(draw)});
+ F.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{S[b.dataset.k]=b.dataset.v;keep(draw)});
+ F.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{tog(S.d,b.dataset.d);keep(draw)});
+ F.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{tog(S.p,b.dataset.p);keep(draw)});
+ ['fn','fi','fr','ft','fo'].forEach(id=>{const el=document.getElementById(id);if(VALS[id]!=null)el.value=VALS[id];el.addEventListener('input',up)});up()}
+const VALS={};
+function keep(fn){['fn','fi','fr','ft','fo'].forEach(id=>{const el=document.getElementById(id);if(el)VALS[id]=el.value});fn()}
+function tog(a,x){const i=a.indexOf(x);i<0?a.push(x):a.splice(i,1)}
+function up(){const g=document.getElementById('go');const age=+document.getElementById('fi').value;document.getElementById('lr').style.display=age&&age<18?'block':'none';
+ const tel=document.getElementById('ft').value.replace(/\D/g,'');const nm=document.getElementById('fn').value.trim();const ok=S.c&&nm&&tel.length>=10;
+ const miss=[!S.c&&'instrumento',!nm&&'nome',tel.length<10&&'WhatsApp'].filter(Boolean);
+ document.getElementById('sum').innerHTML=S.c?`<b>${esc(S.c)}</b>${S.d.length?' · '+esc(S.d.join(', ')):''}${S.p.length?' · '+esc(S.p.join(', ')):''}${miss.length?'<br><span style="color:var(--mut)">Falta: '+miss.join(', ')+'</span>':''}`:'<span style="color:var(--mut)">Escolha o instrumento para começar.</span>';
+ g.setAttribute('aria-disabled',ok?'false':'true');g.href=ok?`https://wa.me/${WA}?text=${encodeURIComponent(msg())}`:'#'}
+draw();
+}
+</script>
+</body>
+</html>
