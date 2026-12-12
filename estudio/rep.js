@@ -50,11 +50,12 @@ function renderLyrics(text, s, target) {
 }
 
 /* ---------- abas ---------- */
-const TABS = { gravar: '#pGravar', musicas: '#pMus', playlists: '#pPl', retro: '#pRet' };
+const TABS = { treinar: '#pTre', gravar: '#pGravar', musicas: '#pMus', playlists: '#pPl', retro: '#pRet' };
 function tab(t) {
   Object.entries(TABS).forEach(([k, s]) => $(s).classList.toggle('hide', k !== t));
   $$('.tabbar button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
-  if (t === 'musicas') rMus(); if (t === 'playlists') rPl(); if (t === 'retro') rRet();
+  if (t !== 'treinar') window.TREINO?.stop?.();
+  if (t === 'musicas') rMus(); if (t === 'playlists') rPl(); if (t === 'retro') rRet(); if (t === 'treinar') window.TREINO?.render?.();
   window.scrollTo(0, 0);
 }
 $$('.tabbar button').forEach(b => b.onclick = () => tab(b.dataset.t));
@@ -75,7 +76,7 @@ const readKey = id => { const b = $(`#${id} [aria-pressed=true]`); return b ? b.
 document.addEventListener('click', e => { const b = e.target.closest('.ksel button'); if (!b) return; const on = b.getAttribute('aria-pressed') === 'true'; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', String(!on)); });
 
 function openSheet(html) { const sh = $('#sheet'); sh.innerHTML = `<div class="in">${html}</div>`; sh.classList.add('on'); sh.scrollTop = 0; document.body.style.overflow = 'hidden'; }
-function closeSheet() { $('#sheet').classList.remove('on'); document.body.style.overflow = ''; }
+function closeSheet() { window.TREINO?.stop?.(); $('#sheet').classList.remove('on'); document.body.style.overflow = ''; window.TREINO?.render?.(); }
 document.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); });
 
 let pbNew = null;
@@ -289,9 +290,12 @@ function stats(y) {
     art: cnt(sung, e => song(e.song)?.artista?.trim()).slice(0, 1)[0],
     oc: cnt(ev.filter(e => e.oc), e => e.oc)[0],
     novas: D.songs.filter(s => +(s.criada || '').slice(0, 4) === y).length,
-    distintas: new Set(sung.map(e => e.song)).size
+    distintas: new Set(sung.map(e => e.song)).size,
+    maxSeq: maxSeq([...days]), aquec: ev.filter(e => e.kind === 'aquec').length, metro: ev.filter(e => e.kind === 'metro').length, afin: ev.filter(e => e.kind === 'afin').length
   };
 }
+function maxSeq(ds) { ds = ds.slice().sort(); let best = 0, cur = 0, prev = null; ds.forEach(d => { const t = Date.parse(d + 'T12:00Z'); cur = prev != null && t - prev === 864e5 ? cur + 1 : 1; best = Math.max(best, cur); prev = t; }); return best; }
+function curSeq() { const ds = new Set(D.ev.map(e => e.d)); let n = 0; const d = new Date(); if (!ds.has(today())) d.setDate(d.getDate() - 1); for (;;) { const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); if (!ds.has(k)) break; n++; d.setDate(d.getDate() - 1); } return n; }
 function rRet() {
   const st = stats(year), yrs = [...new Set([new Date().getFullYear(), ...D.ev.map(e => +e.d.slice(0, 4))])].sort((a, b) => b - a);
   const has = st.ev.length > 0;
@@ -341,6 +345,7 @@ function slides(st) {
   if (st.top.length) out.push({ bg: '#111', fg: '#fff', h: `<h2 style="font-size:30px">As músicas que você mais cantou</h2><div style="display:flex;flex-direction:column;gap:14px;margin-top:10px">${st.top.map((t, i) => `<div class="rrow"><span class="n">${i + 1}</span>${av(t.s)}<span style="flex:1;min-width:0"><b style="display:block">${esc(t.s.titulo)}</b><span style="opacity:.7;font-size:13px">${esc(t.s.artista || '')}</span></span><b>${t.n}</b></div>`).join('')}</div><p style="opacity:.6;font-size:13px;margin:6px 0 0">Contadas em tudo o que você marcou em ${year}.</p>` });
   if (st.keys.length) out.push({ bg: '#4A2350', fg: '#fff', h: `<p style="margin:0;font-weight:600;opacity:.85">O tom do seu ano</p><p class="big" style="font-size:120px">${esc(st.keys[0][0])}</p><h2 style="font-size:24px">em ${st.keys[0][1]} ${st.keys[0][1] === 1 ? 'vez' : 'vezes'}</h2>${st.keys.length > 1 ? `<div style="display:flex;gap:10px;margin-top:8px">${st.keys.slice(1).map(k => `<div class="stat" style="flex:1"><b>${esc(k[0])}</b><span style="opacity:.8;font-size:13px">${k[1]} ${k[1] === 1 ? 'vez' : 'vezes'}</span></div>`).join('')}</div>` : ''}` });
   out.push({ bg: '#FFC9EC', fg: '#2A0F22', h: `<span class="lbl" style="opacity:.7">Seus números</span><h2 style="font-size:30px">${year} em resumo</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px"><div class="stat" style="background:rgba(42,15,34,.08)"><b>${st.pls.length}</b>playlists feitas</div><div class="stat" style="background:rgba(42,15,34,.08)"><b>${st.grav}</b>gravações</div><div class="stat" style="background:rgba(42,15,34,.08)"><b>${st.distintas}</b>músicas cantadas</div><div class="stat" style="background:rgba(42,15,34,.08)"><b>${st.novas}</b>novas no repertório</div></div>${st.oc ? `<p style="margin:6px 0 0;font-weight:600">Onde você mais cantou: ${esc(st.oc[0])} (${st.oc[1]})</p>` : ''}` });
+  if (st.maxSeq > 1) out.push({ bg: '#3A1A08', fg: '#fff', h: `<span style="font-size:56px">🔥</span><p style="margin:0;font-weight:600;opacity:.85">Sua maior sequência</p><p class="big" style="font-size:110px;color:#FFB44D">${st.maxSeq}</p><h2 style="font-size:24px">dias seguidos treinando</h2><p style="margin:0;opacity:.8">${st.aquec} aquecimentos · ${st.metro} treinos com metrônomo · ${st.afin} vezes no afinador</p>` });
   if (st.art) out.push({ bg: '#0F3D2E', fg: '#fff', h: `<p style="margin:0;font-weight:600;opacity:.85">Artista do ano</p><p class="big" style="font-size:52px;line-height:1.05">${esc(st.art[0])}</p><h2 style="font-size:22px">${st.art[1]} ${st.art[1] === 1 ? 'vez' : 'vezes'} no seu ano</h2>` });
   out.push({ bg: '#D6DCFF', fg: '#14183A', last: true, h: `<span style="font-size:34px">♥</span><h2 style="font-size:32px">Obrigada por fazer música em ${year}${n ? ', ' + esc(n) : ''}</h2><p style="margin:0;opacity:.8;font-weight:500">${st.sung.length} vezes cantando ou tocando, ${st.pls.length} playlists e ${st.grav} gravações. Que ${year + 1} tenha ainda mais música!</p><div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;position:relative;z-index:4"><button class="btn" id="rsCard" style="background:#2D3A8C;color:#fff">📸 Cartão para os stories</button><button class="btn" id="rsAgain" style="background:rgba(20,24,58,.1);color:#14183A">↺ Ver de novo</button></div>` });
   return out;
@@ -355,7 +360,7 @@ function showSlide() {
   el.style.background = s.bg; el.style.color = s.fg;
   el.innerHTML = `<span class="blob" style="width:420px;height:420px;right:-160px;bottom:12%;background:${s.fg}"></span><span class="blob" style="width:300px;height:300px;left:-140px;top:-60px;background:${s.fg};opacity:.08"></span>
     <div class="bars">${sl.map((_, j) => `<i><b style="width:${j < i ? 100 : 0}%;background:${s.fg}"></b></i>`).join('')}</div>
-    <div class="rh"><img src="/logo-icm.jpg" alt=""><span style="flex:1;line-height:1.2"><b style="font-size:14px">${esc(who() || 'Estúdio ICM')}</b><span style="display:block;font-size:12px;opacity:.75">Sua retrospectiva ${year}</span></span><span style="font-size:12px;opacity:.75">${i + 1} de ${sl.length}</span><button class="iconbtn" id="rsX" aria-label="Fechar" style="background:transparent;border-color:transparent;color:inherit">✕</button></div>
+    <div class="rh"><img src="logo-icm.jpg" alt=""><span style="flex:1;line-height:1.2"><b style="font-size:14px">${esc(who() || 'Estúdio ICM')}</b><span style="display:block;font-size:12px;opacity:.75">Sua retrospectiva ${year}</span></span><span style="font-size:12px;opacity:.75">${i + 1} de ${sl.length}</span><button class="iconbtn" id="rsX" aria-label="Fechar" style="background:transparent;border-color:transparent;color:inherit">✕</button></div>
     ${s.last ? '' : '<button class="tap l" id="rsL" aria-label="Voltar" style="background:none;border:0"></button><button class="tap r" id="rsR" aria-label="Próximo" style="background:none;border:0"></button>'}
     <div class="slide">${s.h}</div>
     <div class="rf"><span>${i === 0 ? 'Toque para começar' : ''}</span><span style="font-weight:600">Estúdio ICM</span></div>`;
@@ -399,16 +404,21 @@ async function shareCard(st) {
 const PT = ['Dó', 'Dó#', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Fá#', 'Sol', 'Lá♭', 'Lá', 'Si♭', 'Si'];
 const keyName = k => { const p = parseKey(k); return p ? PT[p.n] + (p.min ? ' menor' : ' maior') : k; };
 let kctx = null, kMin = false, kOn = '';
+let kOut = null;
+function actx() {
+  try { kctx = kctx || new (window.AudioContext || window.webkitAudioContext)(); if (kctx.state === 'suspended') kctx.resume(); } catch (e) { toast('Este aparelho não conseguiu tocar o som.'); return null; }
+  if (!kOut) { const out = kctx.createDynamicsCompressor(); out.connect(kctx.destination); kOut = kctx.createBiquadFilter(); kOut.type = 'lowpass'; kOut.frequency.value = 2600; kOut.connect(out); }
+  return kctx;
+}
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+function piano(m, t, dur, v) {
+  const c = actx(); if (!c) return;
+  const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(v * 0.35, t + Math.min(0.5, dur * 0.6)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); g.connect(kOut);
+  [['triangle', 1, 1], ['sine', 2, 0.35], ['sine', 3, 0.12]].forEach(([ty, mul, a]) => { const o = c.createOscillator(), og = c.createGain(); o.type = ty; o.frequency.value = hz(m) * mul; og.gain.value = a; o.connect(og).connect(g); o.start(t); o.stop(t + dur + 0.05); });
+}
 function playKey(k) {
   const p = parseKey(k); if (!p) return;
-  try { kctx = kctx || new (window.AudioContext || window.webkitAudioContext)(); if (kctx.state === 'suspended') kctx.resume(); } catch (e) { toast('Este aparelho não conseguiu tocar o som.'); return; }
-  const c = kctx, out = c.createDynamicsCompressor(); out.connect(c.destination);
-  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(out);
-  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-  const note = (m, t, dur, v) => {
-    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(v * 0.35, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); g.connect(lp);
-    [['triangle', 1, 1], ['sine', 2, 0.35], ['sine', 3, 0.12]].forEach(([ty, mul, a]) => { const o = c.createOscillator(), og = c.createGain(); o.type = ty; o.frequency.value = hz(m) * mul; og.gain.value = a; o.connect(og).connect(g); o.start(t); o.stop(t + dur + 0.05); });
-  };
+  const c = actx(); if (!c) return; const note = piano;
   const r = 60 + p.n - (p.n > 7 ? 12 : 0), third = p.min ? 3 : 4, t = c.currentTime + 0.05;
   note(r, t, 1.0, 0.32);
   [0, third, 7].forEach((iv, i) => note(r + iv, t + 1.0 + i * 0.12, 2.6 - i * 0.12, 0.2));
@@ -429,9 +439,10 @@ document.addEventListener('click', e => {
 kbars();
 
 /* ---------- CONTA (mesmo login do app ICM) ---------- */
+const ON_APP = /^app\./.test(location.hostname) || /[?&]app=1/.test(location.search);
 const SB_URL = 'https://adwbsiyfmnkmhrqzgrow.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFkd2JzaXlmbW5rbWhycXpncm93Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMTE5MDQsImV4cCI6MjExMTg4NzkwNH0.kAaOSzjQ-HfSEF6-briG9A49ufFTh5inX9GmOA3Hjn0';
-const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'icm-estudio-auth' } }) : null;
+const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, { auth: Object.assign({ persistSession: true, autoRefreshToken: true }, ON_APP ? {} : { storageKey: 'icm-estudio-auth' }) }) : null;
 let user = null, syncAt = null, syncErr = '', pushT = 0;
 function queuePush() { if (!user) return; clearTimeout(pushT); pushT = setTimeout(push, 1500); }
 async function push() {
@@ -462,7 +473,7 @@ async function setUser(u) {
     if (data?.nome && !$('#who').value.trim()) { $('#who').value = data.nome; try { localStorage.setItem('estudio_who', JSON.stringify(data.nome)); } catch (e) {} }
     await pull();
   }
-  rAccSafe();
+  rAccSafe(); window.TREINO?.onUser?.(user);
 }
 const rAccSafe = () => { if ($('#accCard')) rAcc(); };
 function rAcc() {
@@ -489,6 +500,8 @@ $('#fAcc').onsubmit = async e => { e.preventDefault(); $('#aErr').textContent = 
 if (sb) sb.auth.getSession().then(({ data }) => { if (data.session) { openStudioAcc(); setTimeout(() => setUser(data.session.user), 0); } });
 
 /* ---------- ligação com o gravador ---------- */
-window.ESTUDIO_REP = { onExport() { const s = window.ESTUDIO?.song; logEv('gravacao', s?.id || null, { key: s?.key || '' }); }, viewSong, recordWith };
+window.ESTUDIO_REP = { onExport() { const s = window.ESTUDIO?.song; logEv('gravacao', s?.id || null, { key: s?.key || '' }); }, viewSong, recordWith, logEv, D: () => D, save, today, openSheet, closeSheet, toast, piano, actx, playKey, kbar, keyName, curSeq, who, sb: () => sb, user: () => user, onApp: ON_APP, tab };
 rMus();
+if (ON_APP) { const b = document.querySelector('#backApp'); if (b) b.classList.remove('hide'); $('#fAcc').classList.remove('hide'); $('#gAcc').classList.add('hide'); }
+tab('treinar');
 })();
