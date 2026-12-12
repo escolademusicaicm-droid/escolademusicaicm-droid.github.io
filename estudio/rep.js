@@ -135,6 +135,7 @@ function viewSong(id, key) {
       <button class="btn btn-o" id="vDone">✓ Cantei / toquei hoje</button>
     </div>
     <div class="row" style="flex-wrap:wrap">${s.link ? `<a class="btn btn-o" href="${esc(s.link)}" target="_blank" rel="noopener" style="flex:1">▶ Ouvir a música</a>` : ''}<button class="btn btn-o" id="vPl" style="flex:1">+ Pôr numa playlist</button></div>
+    <button class="btn btn-o" id="vKey">🎤 Cantar e descobrir o meu tom desta música</button>
     <p class="mut small" style="margin:0">${plays ? `Você já cantou ou tocou esta música ${plays} ${plays === 1 ? 'vez' : 'vezes'}.` : 'Ainda não marcada como cantada ou tocada.'}</p>
     <div class="card"><div class="hd" style="margin-bottom:10px"><b>Letra</b><span class="tools"><button class="chip" data-fs="-1" aria-label="Diminuir letra">A−</button><button class="chip" data-fs="1" aria-label="Aumentar letra">A+</button></span></div>
       ${s.letra ? `<pre class="lyr${L.mono ? ' mono' : ''}" id="vLyr" style="font-size:${fs}px">${L.html}</pre>${sh && L.html.includes('class="ch"') ? `<p class="mut small" style="margin:10px 0 0">Cifras passadas de ${esc(s.tomOrig)} para ${esc(target)}.</p>` : ''}` : '<p class="empty" style="padding:6px 0">Sem letra. Toque em Editar e cole a letra.</p>'}</div>`);
@@ -142,6 +143,7 @@ function viewSong(id, key) {
   $('#vDone').onclick = () => { logEv('treino', id, { key: target }); toast('Anotado na sua retrospectiva! 🎶'); viewSong(id, key); };
   $('#vRec').onclick = () => recordWith(id, target);
   $('#vPl').onclick = () => pickPlaylist(id);
+  $('#vKey').onclick = () => window.TREINO?.detectKey?.({ songId: id, onSave: k => { s.tom = k; save(); rMus(); toast('Tom ' + k + ' salvo nesta música!'); viewSong(id); } });
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-fs]'); if (!b) return; fs = Math.max(13, Math.min(34, fs + 2 * +b.dataset.fs)); localStorage.setItem('estudio_fs', fs); $$('.lyr').forEach(l => l.style.fontSize = fs + 'px'); });
 
@@ -428,10 +430,12 @@ function kbar(sel) {
   const el = $(sel); if (!el) return;
   el.innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="hd"><b>🎹 Ouvir o tom</b><span class="seg2" role="group" aria-label="Maior ou menor"><button data-kmin="0" aria-pressed="${!kMin}">Maior</button><button data-kmin="1" aria-pressed="${kMin}">Menor</button></span></div>
     <div class="kbar">${KEYS.map((k, i) => { const kk = k + (kMin ? 'm' : ''); return `<button data-hear="${kk}" class="${kOn === kk ? 'on' : ''}" aria-label="${keyName(kk)}"><b>${kk}</b><span>${PT[i]}</span></button>`; }).join('')}</div>
+    <button class="btn btn-o" data-kdetect style="min-height:44px">🎤 Cantar e descobrir o tom</button>
     <p class="mut small" style="margin:0" data-know>${kOn ? `🔊 <b style="color:#fff">${keyName(kOn)} (${kOn})</b>: primeiro a nota, depois o acorde.` : 'Toque num tom para ouvir a nota e o acorde em que você vai cantar.'}</p></div>`;
 }
 const kbars = () => { kbar('#kbGravar'); kbar('#kbMus'); };
 document.addEventListener('click', e => {
+  if (e.target.closest('[data-kdetect]')) { window.TREINO?.detectKey?.(); return; }
   const m = e.target.closest('[data-kmin]'); if (m) { kMin = m.dataset.kmin === '1'; kbars(); return; }
   const h = e.target.closest('[data-hear]'); if (!h) return;
   playKey(h.dataset.hear); if (h.closest('.kbar')) { kOn = h.dataset.hear; kbars(); }

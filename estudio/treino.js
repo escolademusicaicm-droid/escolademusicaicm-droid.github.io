@@ -74,11 +74,12 @@ function render() {
       <button class="card" id="trAf" style="text-align:left;color:#fff;display:flex;flex-direction:column;gap:6px"><span style="font-size:28px">🎯</span><b>Afinador</b><span class="mut small">Voz ou instrumento</span></button>
       <button class="card" id="trMe" style="text-align:left;color:#fff;display:flex;flex-direction:column;gap:6px"><span style="font-size:28px">⏱️</span><b>Metrônomo</b><span class="mut small">${metro.bpm} bpm</span></button>
       <button class="card" id="trTom" style="text-align:left;color:#fff;display:flex;flex-direction:column;gap:6px"><span style="font-size:28px">🎹</span><b>Ouvir o tom</b><span class="mut small">Nota e acorde</span></button>
+      <button class="card" id="trKey" style="text-align:left;color:#fff;display:flex;flex-direction:column;gap:6px"><span style="font-size:28px">🎤</span><b>Descobrir meu tom</b><span class="mut small">Cante e o app diz o tom</span></button>
       <button class="card" data-gotab="retro" style="text-align:left;color:#fff;display:flex;flex-direction:column;gap:6px"><span style="font-size:28px">✨</span><b>Retrospectiva</b><span class="mut small">Seu ano na música</span></button>
     </div>
     <div class="grid2"><button class="btn btn-o" data-gotab="gravar">🎙 Gravar</button><button class="btn btn-o" data-gotab="musicas">🎵 Minhas músicas</button></div>`;
   if ($('#trHoje')) $('#trHoje').onclick = () => { R.logEv('treino', null); R.toast('Treino de hoje marcado! 🔥'); render(); };
-  $('#trAq').onclick = aqList; $('#trAf').onclick = afinador; $('#trMe').onclick = metroSheet;
+  $('#trAq').onclick = aqList; $('#trAf').onclick = afinador; $('#trMe').onclick = metroSheet; $('#trKey').onclick = () => detectKey();
   $('#trTom').onclick = () => { R.openSheet(`<div class="hd"><button class="iconbtn" data-close aria-label="Voltar">←</button><h2 style="font-size:20px;flex:1">Ouvir o tom</h2></div><div id="kbSheet"></div>`); R.kbar('#kbSheet'); };
   $$('[data-gotab]').forEach(b => b.onclick = () => R.tab(b.dataset.gotab));
 }
@@ -179,59 +180,144 @@ function metroSheet() {
 }
 
 /* ---------- afinador ---------- */
-const AF = { stream: null, an: null, raf: 0, buf: null, hist: [], used: 0, logged: false };
+const AF = { stream: null, an: null, raf: 0, buf: null, hist: [], used: 0, logged: false, alvo: null, ema: null, lastSeen: 0 };
 const CORDAS = { Violão: [40, 45, 50, 55, 59, 64], Guitarra: [40, 45, 50, 55, 59, 64], Baixo: [28, 33, 38, 43] };
-function detect(buf, sr) {
-  let rms = 0; for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i]; rms = Math.sqrt(rms / buf.length); if (rms < 0.012) return -1;
-  let r1 = 0, r2 = buf.length - 1; const th = 0.2;
-  for (let i = 0; i < buf.length / 2; i++) if (Math.abs(buf[i]) < th) { r1 = i; break; }
-  for (let i = 1; i < buf.length / 2; i++) if (Math.abs(buf[buf.length - i]) < th) { r2 = buf.length - i; break; }
-  const b = buf.slice(r1, r2), n = b.length, c = new Float32Array(n);
-  for (let i = 0; i < n; i++) { let s = 0; for (let j = 0; j < n - i; j++) s += b[j] * b[j + i]; c[i] = s; }
-  let d = 0; while (d < n - 1 && c[d] > c[d + 1]) d++;
-  let mx = -1, mp = -1; for (let i = d; i < n; i++) if (c[i] > mx) { mx = c[i]; mp = i; }
-  if (mp <= 0) return -1;
-  const x1 = c[mp - 1] || 0, x2 = c[mp], x3 = c[mp + 1] || 0, a = (x1 + x3 - 2 * x2) / 2, bb = (x3 - x1) / 2;
-  const T = a ? mp - bb / (2 * a) : mp, f = sr / T; return f > 50 && f < 1400 ? f : -1;
+/* YIN: detector de altura que funciona bem com voz (evita erro de oitava). Devolve { f, q } ou null. */
+function yin(raw, sr0, fmin = 60, fmax = 1100) {
+  const n0 = raw.length; let rms = 0; for (let i = 0; i < n0; i++) rms += raw[i] * raw[i]; rms = Math.sqrt(rms / n0);
+  if (rms < 0.004) return null;
+  const dec = sr0 > 32000 ? 2 : 1, sr = sr0 / dec, N = Math.floor(n0 / dec), x = new Float32Array(N);
+  for (let i = 0; i < N; i++) { let s = 0; for (let k = 0; k < dec; k++) s += raw[i * dec + k]; x[i] = s / dec; }
+  const W = Math.floor(N / 2), tmin = Math.max(2, Math.floor(sr / fmax)), tmax = Math.min(W - 1, Math.ceil(sr / fmin));
+  const d = new Float32Array(tmax + 2);
+  for (let t = 1; t <= tmax + 1; t++) { let s = 0; for (let i = 0; i < W; i++) { const v = x[i] - x[i + t]; s += v * v; } d[t] = s; }
+  const cm = new Float32Array(tmax + 2); cm[0] = 1; let run = 0;
+  for (let t = 1; t <= tmax + 1; t++) { run += d[t]; cm[t] = run ? d[t] * t / run : 1; }
+  let tau = -1;
+  for (let t = tmin; t <= tmax; t++) { if (cm[t] < 0.15) { while (t + 1 <= tmax && cm[t + 1] < cm[t]) t++; tau = t; break; } }
+  if (tau < 0) { let best = 1; for (let t = tmin; t <= tmax; t++) if (cm[t] < best) { best = cm[t]; tau = t; } if (best > 0.3) return null; }
+  const a = cm[tau - 1], b = cm[tau], c = cm[tau + 1], den = a + c - 2 * b, p = den ? (a - c) / (2 * den) : 0;
+  const f = sr / (tau + p); return f >= fmin && f <= fmax ? { f, q: 1 - b, rms } : null;
 }
+const PTN = n => PT[(n % 12 + 12) % 12];
+async function micStream() { return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
 async function afinador() {
   const inst = CORDAS[curso] ? curso : null;
+  const modo = inst ? 'inst' : 'voz';
   R.openSheet(`<div class="hd"><button class="iconbtn" data-close aria-label="Voltar">←</button><h2 style="font-size:20px;flex:1">Afinador</h2></div>
     <div class="card" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 16px;text-align:center">
       <b id="afN" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:96px;line-height:1">–</b>
       <span id="afPt" class="mut" style="font-size:18px">Cante ou toque uma nota</span>
-      <div style="position:relative;width:100%;height:56px;margin-top:10px"><div style="position:absolute;left:0;right:0;top:24px;height:8px;border-radius:4px;background:linear-gradient(90deg,#5A2020,#5A4210 30%,#1F5A1A 45%,#1F5A1A 55%,#5A4210 70%,#5A2020)"></div><div style="position:absolute;left:50%;top:10px;width:2px;height:36px;background:#fff;opacity:.5"></div><div id="afNd" style="position:absolute;left:50%;top:4px;width:6px;height:48px;margin-left:-3px;border-radius:3px;background:#fff;transition:left .12s"></div></div>
+      <div style="position:relative;width:100%;height:56px;margin-top:10px"><div style="position:absolute;left:0;right:0;top:24px;height:8px;border-radius:4px;background:linear-gradient(90deg,#5A2020,#5A4210 30%,#1F5A1A 42%,#1F5A1A 58%,#5A4210 70%,#5A2020)"></div><div style="position:absolute;left:50%;top:10px;width:2px;height:36px;background:#fff;opacity:.5"></div><div id="afNd" style="position:absolute;left:50%;top:4px;width:6px;height:48px;margin-left:-3px;border-radius:3px;background:#fff;transition:left .15s"></div></div>
       <div style="display:flex;justify-content:space-between;width:100%" class="mut small"><span>baixo ♭</span><span>certo</span><span>alto ♯</span></div>
       <b id="afMsg" style="font-size:18px;min-height:27px"></b><span id="afHz" class="mut small"></span>
+      <div style="width:100%;margin-top:6px"><div class="bar" style="height:6px"><i id="afLvl" style="width:0;transition:width .1s"></i></div><span class="mut" style="font-size:11px">volume do microfone</span></div>
     </div>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="hd"><b>Nota alvo</b><span class="mut small" id="afAlvoTxt">${AF.alvo == null ? 'livre' : PTN(AF.alvo)}</span></div>
+      <p class="mut small" style="margin:0">Escolha a nota que você quer cantar: o piano toca e o afinador mostra se você está acima ou abaixo dela, em qualquer oitava.</p>
+      <div class="kbar">${LT.map((k, i) => `<button data-alvo="${i}" class="${AF.alvo === i ? 'on' : ''}"><b>${k}</b><span>${PT[i]}</span></button>`).join('')}</div>
+      <button class="chip" data-alvo="-1">Sem nota alvo (mostrar a nota mais perto)</button></div>
     ${inst ? `<div class="card"><b>Cordas do ${esc(inst.toLowerCase())}</b><p class="mut small" style="margin:4px 0 10px">Toque a corda solta. Para ouvir a nota certa, toque no botão.</p><div style="display:grid;grid-template-columns:repeat(${CORDAS[inst].length},1fr);gap:6px">${CORDAS[inst].map((m, i) => `<button class="chip" data-corda="${m}" style="min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center"><b style="font-size:17px">${LT[m % 12]}</b><span class="mut" style="font-size:11px">${CORDAS[inst].length - i}ª</span></button>`).join('')}</div></div>` : ''}
     <p class="err" id="afErr" role="alert"></p>
-    <p class="mut small" style="margin:0">Fique num lugar silencioso e segure a nota firme por alguns segundos. ${inst ? '' : 'Para ver as cordas do violão, guitarra ou baixo, escolha o curso no Aquecimento.'}</p>`);
+    <p class="mut small" style="margin:0">Dicas: cante uma vogal aberta ("aaa" ou "uuu") e segure a nota firme por 2 segundos. Celular a um palmo da boca, longe de ventilador e música. ${inst ? '' : 'Para ver as cordas do violão, guitarra ou baixo, escolha o curso no Aquecimento.'}</p>`);
   $$('[data-corda]').forEach(b => b.onclick = () => { const c = R.actx(); R.piano(+b.dataset.corda + 12, c.currentTime + 0.02, 2.2, 0.3); });
-  try {
-    AF.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-  } catch (e) { $('#afErr').textContent = 'O navegador não liberou o microfone. Toque no cadeado ao lado do endereço e permita.'; return; }
-  const c = R.actx(), src = c.createMediaStreamSource(AF.stream); AF.an = c.createAnalyser(); AF.an.fftSize = 2048; src.connect(AF.an); AF.buf = new Float32Array(2048); AF.hist = []; AF.used = 0; AF.logged = false;
+  $$('[data-alvo]').forEach(b => b.onclick = () => {
+    const v = +b.dataset.alvo; AF.alvo = v < 0 ? null : v; AF.ema = null;
+    $$('[data-alvo]').forEach(x => x.classList.toggle('on', +x.dataset.alvo === AF.alvo)); $('#afAlvoTxt').textContent = AF.alvo == null ? 'livre' : PTN(AF.alvo);
+    if (AF.alvo != null) { const c = R.actx(); R.piano(60 + AF.alvo - (AF.alvo > 7 ? 12 : 0), c.currentTime + 0.02, 1.6, 0.32); }
+  });
+  try { AF.stream = await micStream(); } catch (e) { $('#afErr').textContent = 'O navegador não liberou o microfone. Toque no cadeado ao lado do endereço e permita.'; return; }
+  const c = R.actx(), src = c.createMediaStreamSource(AF.stream); AF.an = c.createAnalyser(); AF.an.fftSize = 2048; src.connect(AF.an); AF.buf = new Float32Array(2048); AF.hist = []; AF.used = 0; AF.logged = false; AF.ema = null;
   let last = performance.now();
+  const fmin = modo === 'inst' ? 35 : 70, fmax = modo === 'inst' ? 1100 : 1100;
   const loop = () => {
     if (!AF.an || !$('#afN')) return;
-    AF.an.getFloatTimeDomainData(AF.buf); const f = detect(AF.buf, c.sampleRate), now = performance.now();
-    if (f > 0) {
-      AF.used += now - last; if (!AF.logged && AF.used > 20000) { AF.logged = true; R.logEv('afin', null); }
-      const m = 69 + 12 * Math.log2(f / 440); AF.hist.push(m); if (AF.hist.length > 7) AF.hist.shift();
-      const sm = AF.hist.slice().sort((a, b) => a - b)[AF.hist.length >> 1], nn = Math.round(sm), cents = Math.round((sm - nn) * 100), ok = Math.abs(cents) <= 8;
-      $('#afN').textContent = LT[(nn % 12 + 12) % 12]; $('#afN').style.color = ok ? 'var(--g)' : Math.abs(cents) <= 25 ? 'var(--am)' : '#FF8A8A';
-      $('#afPt').textContent = PT[(nn % 12 + 12) % 12] + ' ' + (Math.floor(nn / 12) - 1);
-      $('#afNd').style.left = (50 + Math.max(-50, Math.min(50, cents))) + '%'; $('#afNd').style.background = ok ? 'var(--g)' : '#fff';
-      $('#afMsg').textContent = ok ? 'Afinado! ✓' : cents < 0 ? 'Um pouco baixo, suba ↑' : 'Um pouco alto, desça ↓'; $('#afMsg').style.color = ok ? 'var(--g)' : '#fff';
-      $('#afHz').textContent = f.toFixed(1) + ' Hz · ' + (cents > 0 ? '+' : '') + cents + ' cents';
+    AF.an.getFloatTimeDomainData(AF.buf); const r = yin(AF.buf, c.sampleRate, fmin, fmax), now = performance.now();
+    let rms = 0; for (let i = 0; i < AF.buf.length; i += 4) rms += AF.buf[i] * AF.buf[i]; rms = Math.sqrt(rms / (AF.buf.length / 4));
+    $('#afLvl').style.width = Math.min(100, rms * 600) + '%';
+    if (r && r.q > 0.8) {
+      AF.used += now - last; AF.lastSeen = now; if (!AF.logged && AF.used > 20000) { AF.logged = true; R.logEv('afin', null); }
+      let m = 69 + 12 * Math.log2(r.f / 440);
+      AF.hist.push(m); if (AF.hist.length > 5) AF.hist.shift();
+      const sm = AF.hist.slice().sort((a, b) => a - b)[AF.hist.length >> 1];
+      let nn = Math.round(sm);
+      if (AF.alvo != null) { const pc = ((sm % 12) + 12) % 12; let dlt = AF.alvo - pc; if (dlt > 6) dlt -= 12; if (dlt < -6) dlt += 12; nn = Math.round(sm + dlt); }
+      let cents = (sm - nn) * 100; AF.ema = AF.ema == null || Math.abs(AF.ema - cents) > 60 ? cents : AF.ema * 0.6 + cents * 0.4; cents = Math.round(AF.ema);
+      const ok = Math.abs(cents) <= 10, perto = Math.abs(cents) <= 30;
+      $('#afN').textContent = LT[(nn % 12 + 12) % 12]; $('#afN').style.color = ok ? 'var(--g)' : perto ? 'var(--am)' : '#FF8A8A'; $('#afN').style.opacity = 1;
+      $('#afPt').textContent = PTN(nn) + ' ' + (Math.floor(nn / 12) - 1) + (AF.alvo != null && Math.abs(cents) > 50 ? ' · você está em ' + PTN(Math.round(sm)) : '');
+      $('#afNd').style.left = (50 + Math.max(-50, Math.min(50, cents / (AF.alvo != null ? 2 : 1)))) + '%'; $('#afNd').style.background = ok ? 'var(--g)' : '#fff';
+      $('#afMsg').textContent = ok ? 'Afinado! ✓' : cents < 0 ? (cents < -50 ? 'Bem baixo, suba ↑↑' : 'Um pouco baixo, suba ↑') : (cents > 50 ? 'Bem alto, desça ↓↓' : 'Um pouco alto, desça ↓'); $('#afMsg').style.color = ok ? 'var(--g)' : '#fff';
+      $('#afHz').textContent = r.f.toFixed(1) + ' Hz · ' + (cents > 0 ? '+' : '') + cents + ' cents';
       $$('[data-corda]').forEach(b => b.style.borderColor = Math.round(sm) === +b.dataset.corda ? 'var(--g)' : '');
-    }
+    } else if (now - AF.lastSeen > 900) { $('#afN').style.opacity = 0.35; $('#afMsg').textContent = rms < 0.004 ? 'Cante mais perto do celular' : ''; AF.hist = []; }
     last = now; AF.raf = requestAnimationFrame(loop);
   };
   loop();
 }
-function stopAf() { cancelAnimationFrame(AF.raf); if (AF.stream) AF.stream.getTracks().forEach(t => t.stop()); AF.stream = null; AF.an = null; }
+function stopAf() { cancelAnimationFrame(AF.raf); if (AF.stream) AF.stream.getTracks().forEach(t => t.stop()); AF.stream = null; AF.an = null; KD.stop && KD.stop(); }
+
+/* ---------- descobrir o tom cantando ---------- */
+const KS_MAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88], KS_MIN = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+function corr(a, b) { const ma = a.reduce((x, y) => x + y) / 12, mb = b.reduce((x, y) => x + y) / 12; let n = 0, da = 0, db = 0; for (let i = 0; i < 12; i++) { n += (a[i] - ma) * (b[i] - mb); da += (a[i] - ma) ** 2; db += (b[i] - mb) ** 2; } return da && db ? n / Math.sqrt(da * db) : 0; }
+function keyFromHist(h) {
+  const res = []; for (let r = 0; r < 12; r++) { const rot = p => h.map((_, i) => p[(i - r + 12) % 12]); res.push({ k: LT[r], r, min: false, s: corr(h, rot(KS_MAJ)) }); res.push({ k: LT[r] + 'm', r, min: true, s: corr(h, rot(KS_MIN)) }); }
+  return res.sort((a, b) => b.s - a.s);
+}
+const KD = { stop: null };
+async function detectKey(opts = {}) {
+  const DUR = 25;
+  R.openSheet(`<div class="hd"><button class="iconbtn" data-close aria-label="Voltar">←</button><h2 style="font-size:20px;flex:1">Descobrir o meu tom</h2></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px;text-align:center;align-items:center">
+      <p style="margin:0">Cante a música do jeito que você canta normalmente, <b>sem playback</b>, por uns 20 segundos. Pode ser o refrão.</p>
+      <div id="kdBig" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:56px;font-weight:700;line-height:1;min-height:60px;margin-top:6px">🎤</div>
+      <p id="kdTxt" class="mut" style="margin:0;min-height:24px"></p>
+      <div class="bar" style="width:100%"><i id="kdBar"></i></div>
+      <div id="kdNotas" style="display:flex;gap:4px;align-items:flex-end;height:60px;width:100%"></div>
+      <button class="btn btn-g" id="kdGo" style="width:100%">● Começar a cantar</button>
+    </div>
+    <div id="kdRes"></div>
+    <p class="err" id="kdErr" role="alert"></p>
+    <p class="mut small" style="margin:0">Use um lugar silencioso e cante perto do celular. Sem fone e sem música tocando.</p>`);
+  const run = async () => {
+    let st; try { st = await micStream(); } catch (e) { $('#kdErr').textContent = 'O navegador não liberou o microfone. Toque no cadeado ao lado do endereço e permita.'; return; }
+    const c = R.actx(), src = c.createMediaStreamSource(st), an = c.createAnalyser(); an.fftSize = 2048; src.connect(an);
+    const buf = new Float32Array(2048), h = new Array(12).fill(0); let prev = null, run = 0, frames = 0, voiced = 0, raf = 0; const t0 = performance.now();
+    $('#kdGo').textContent = '■ Parar e ver o resultado'; $('#kdRes').innerHTML = ''; $('#kdErr').textContent = '';
+    const finish = () => {
+      cancelAnimationFrame(raf); st.getTracks().forEach(t => t.stop()); KD.stop = null; $('#kdGo').textContent = '● Cantar de novo';
+      const tot = h.reduce((a, b) => a + b, 0);
+      if (tot < 60 || voiced < 60) { $('#kdBig').textContent = '🤔'; $('#kdTxt').textContent = 'Não ouvi notas suficientes. Cante mais alto, perto do celular, por mais tempo.'; return; }
+      const rs = keyFromHist(h), b1 = rs[0], b2 = rs.find(x => x.k !== b1.k);
+      const rel = b1.min ? LT[(b1.r + 3) % 12] : LT[(b1.r + 9) % 12] + 'm';
+      const conf = b1.s - b2.s, firme = b1.s > 0.6 && conf > 0.04;
+      $('#kdBig').textContent = b1.k; $('#kdTxt').innerHTML = `Você está cantando em <b style="color:#fff">${R.keyName(b1.k)}</b>`;
+      $('#kdRes').innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <p class="small" style="margin:0">${firme ? 'Resultado firme ✓' : 'Resultado aproximado: cante mais um trecho para confirmar.'} ${b2.k === rel ? `A relativa <b>${R.keyName(rel)}</b> também combina, porque usa as mesmas notas.` : `Segunda opção: <b>${R.keyName(b2.k)}</b>.`}</p>
+        <div class="grid2"><button class="btn btn-o" data-hear="${b1.k}">🔊 Ouvir o acorde de ${b1.k}</button><button class="btn btn-o" data-hear="${b2.k}">🔊 ${b2.k}</button></div>
+        ${opts.onSave ? `<button class="btn btn-g" id="kdSave">Salvar ${b1.k} como meu tom desta música</button>` : ''}
+        <p class="mut small" style="margin:0">Notas que você mais cantou: ${h.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, 5).map(([, i]) => PT[i]).join(', ')}.</p></div>`;
+      if ($('#kdSave')) $('#kdSave').onclick = () => opts.onSave(b1.k);
+      R.logEv('treino', opts.songId || null, { key: b1.k });
+    };
+    KD.stop = finish;
+    const loop = () => {
+      if (!$('#kdBar')) { cancelAnimationFrame(raf); st.getTracks().forEach(t => t.stop()); KD.stop = null; return; }
+      const el = (performance.now() - t0) / 1000; $('#kdBar').style.width = Math.min(100, el / DUR * 100) + '%';
+      an.getFloatTimeDomainData(buf); const r = yin(buf, c.sampleRate, 70, 1100); frames++;
+      if (r && r.q > 0.82) {
+        const m = 69 + 12 * Math.log2(r.f / 440), n = Math.round(m), pc = (n % 12 + 12) % 12;
+        if (Math.abs(m - n) < 0.4) { run = prev === pc ? run + 1 : 1; prev = pc; if (run >= 3) { h[pc] += 1; voiced++; } $('#kdBig').textContent = PT[pc]; }
+      } else { prev = null; run = 0; }
+      const mx = Math.max(1, ...h); $('#kdNotas').innerHTML = h.map((v, i) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><i style="display:block;width:100%;border-radius:4px;background:${v === mx && v > 1 ? 'var(--g)' : '#2E2E36'};height:${4 + v / mx * 40}px"></i><span style="font-size:9px;color:var(--mut)">${LT[i]}</span></div>`).join('');
+      $('#kdTxt').textContent = el < DUR ? 'Ouvindo… ' + Math.ceil(DUR - el) + ' s' : '';
+      if (el >= DUR) { finish(); return; }
+      raf = requestAnimationFrame(loop);
+    };
+    loop();
+  };
+  $('#kdGo').onclick = () => { if (KD.stop) KD.stop(); else run(); };
+}
 
 /* ---------- curso pelo contrato (login do app) ---------- */
 async function onUser(u) {
@@ -241,6 +327,6 @@ async function onUser(u) {
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-cur]')) try { localStorage.setItem('estudio_curso_manual', '1'); } catch (er) {} }, true);
 
-window.TREINO = { render, stop() { stopRun(); metroStop(); stopAf(); }, onUser };
+window.TREINO = { render, stop() { stopRun(); metroStop(); stopAf(); }, onUser, detectKey };
 render();
 })();
