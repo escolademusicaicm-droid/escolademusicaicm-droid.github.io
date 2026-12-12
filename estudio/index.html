@@ -35,6 +35,7 @@ input[type=range]{width:100%;accent-color:var(--g);height:32px}
 .hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="rep.css">
 </head>
 <body>
 <div class="shell">
@@ -79,6 +80,7 @@ input[type=range]{width:100%;accent-color:var(--g);height:32px}
     <img src="/logo-icm-h.jpg" alt="ICM">
     <h1 style="font-size:22px">Estúdio</h1>
   </div>
+  <div id="pGravar" class="panel">
   <div class="seg" role="group" aria-label="Tipo de gravação">
     <button id="mAudio" aria-pressed="true">🎤 Áudio</button>
     <button id="mVideo" aria-pressed="false">🎬 Vídeo</button>
@@ -92,6 +94,7 @@ input[type=range]{width:100%;accent-color:var(--g);height:32px}
 
   <div class="card" style="display:flex;flex-direction:column;gap:12px">
     <div class="step" style="margin:0"><b class="n">2</b><h2 style="font-size:18px">Playback <span class="mut small" style="font-family:Inter;font-weight:400">(opcional)</span></h2></div>
+    <div id="songBan" class="hide" style="display:flex;align-items:center;gap:10px;background:#12351A;border-radius:14px;padding:10px 12px"><span aria-hidden="true">🎵</span><span style="flex:1;min-width:0;font-size:14px"><b id="songBanT" style="display:block;overflow-wrap:anywhere"></b><span class="mut small" id="songBanK"></span></span><button class="chip" id="songBanL">Letra</button><button class="chip" id="songBanX" aria-label="Desligar a música">✕</button></div>
     <label class="btn btn-o file" id="pbPick">Escolher música do celular<input type="file" id="pbFile" accept="audio/*,video/*" aria-label="Escolher playback"></label>
     <div id="pbBox" class="hide" style="display:flex;flex-direction:column;gap:12px">
       <div class="row"><span aria-hidden="true">🎵</span><b id="pbName" style="flex:1;overflow-wrap:anywhere"></b><span class="mut small" id="pbDur"></span></div>
@@ -165,9 +168,36 @@ input[type=range]{width:100%;accent-color:var(--g);height:32px}
     </div>
   </div>
   <p class="mut small" style="margin:0;text-align:center">As gravações ficam só neste aparelho. Baixe ou envie antes de fechar a página.</p>
-</section>
+  </div>
 
-<div id="toast" role="status" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#fff;color:#000;font-weight:600;font-size:14px;padding:12px 16px;border-radius:12px;z-index:20;display:none;max-width:90vw;text-align:center"></div>
+  <!-- MÚSICAS -->
+  <div id="pMus" class="panel hide">
+    <div class="hd"><div><h1>Músicas</h1><p class="mut small" style="margin:2px 0 0" id="musCount"></p></div><button class="btn btn-g" id="musAdd">+ Nova música</button></div>
+    <input class="inp" id="musQ" type="search" placeholder="Procurar música ou artista" aria-label="Procurar música">
+    <div class="card" style="padding:4px 14px" id="musList"></div>
+  </div>
+
+  <!-- PLAYLISTS -->
+  <div id="pPl" class="panel hide">
+    <div class="hd"><div><h1>Playlists</h1><p class="mut small" style="margin:2px 0 0">Para ensaiar, cantar ou tocar em sequência.</p></div><button class="btn btn-g" id="plAdd">+ Nova</button></div>
+    <div class="card" style="padding:4px 14px" id="plList"></div>
+  </div>
+
+  <!-- RETROSPECTIVA -->
+  <div id="pRet" class="panel hide"><div class="hd"><h1>Retrospectiva</h1></div><div id="retBox" style="display:flex;flex-direction:column;gap:16px"></div></div>
+
+  <nav class="tabbar" role="tablist" aria-label="Seções do Estúdio">
+    <button role="tab" data-t="gravar" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>Gravar</button>
+    <button role="tab" data-t="musicas" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Músicas</button>
+    <button role="tab" data-t="playlists" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h13M3 12h13M3 18h8M17 15v6l5-3z"/></svg>Playlists</button>
+    <button role="tab" data-t="retro" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6L20 9.3l-4 4.2 1 5.9-5-2.8-5 2.8 1-5.9-4-4.2 5.4-.7z"/></svg>Retrospectiva</button>
+  </nav>
+</section>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="play" id="play" role="dialog" aria-modal="true" aria-label="Tocar ou cantar"></div>
+<div class="retro" id="retro" role="dialog" aria-modal="true" aria-label="Retrospectiva"></div>
+
+<div id="toast" role="status" style="position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:#000;font-weight:600;font-size:14px;padding:12px 16px;border-radius:12px;z-index:60;display:none;max-width:90vw;text-align:center"></div>
 </div>
 
 <script src="lame.min.js"></script>
@@ -235,18 +265,36 @@ function stopCam() { $('#cam').classList.add('hide'); if (stream && stream.getVi
 function camErr(e) { $('#recErr').textContent = /NotAllowed|Permission/i.test(e.name + e.message) ? 'O navegador não liberou o ' + (S.mode === 'video' ? 'microfone ou a câmera' : 'microfone') + '. Toque no cadeado ao lado do endereço e permita.' : 'Não consegui abrir o ' + (S.mode === 'video' ? 'microfone ou a câmera' : 'microfone') + ' neste aparelho.'; }
 
 /* ---------- playback ---------- */
+async function loadBase(blob, name) {
+  const c = audio(); const buf = await c.decodeAudioData(await blob.arrayBuffer());
+  S.base = { name, orig: buf, buf, vol: +$('#pbVol').value };
+  S.semis = 0; S.appliedSemis = 0; renderTone();
+  $('#pbName').textContent = S.base.name; $('#pbDur').textContent = fmt(buf.duration);
+  $('#pbBox').classList.remove('hide'); $('#pbPick').firstChild.textContent = 'Trocar música';
+  updateUi();
+}
 $('#pbFile').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
-  try {
-    const c = audio(); const buf = await c.decodeAudioData(await f.arrayBuffer());
-    S.base = { name: f.name.replace(/\.[^.]+$/, ''), orig: buf, buf, vol: +$('#pbVol').value };
-    S.semis = 0; S.appliedSemis = 0; renderTone();
-    $('#pbName').textContent = S.base.name; $('#pbDur').textContent = fmt(buf.duration);
-    $('#pbBox').classList.remove('hide'); $('#pbPick').firstChild.textContent = 'Trocar música';
-    updateUi();
-  } catch (er) { toast('Não consegui abrir essa música. Tente um arquivo MP3 ou M4A.'); }
+  try { await loadBase(f, f.name.replace(/\.[^.]+$/, '')); } catch (er) { toast('Não consegui abrir essa música. Tente um arquivo MP3 ou M4A.'); }
   e.target.value = '';
 });
+/* ligação com Músicas e Playlists */
+window.ESTUDIO = {
+  song: null,
+  setSong(s, key) {
+    this.song = s ? { id: s.id, titulo: s.titulo, key: key || '' } : null;
+    $('#songBan').classList.toggle('hide', !s);
+    if (s) { $('#songBanT').textContent = s.titulo; $('#songBanK').textContent = key ? 'Tom ' + key : 'Sem tom salvo'; $('#songBanL').classList.toggle('hide', !s.letra); }
+    if (s && !$('#who').value.trim()) $('#who').focus();
+  },
+  async loadPlayback(blob, name, semis) {
+    await loadBase(blob, name);
+    if (semis) { S.semis = Math.max(-7, Math.min(7, semis)); renderTone(); $('#tApply').click(); }
+    else toast('Playback pronto. Pode gravar!');
+  }
+};
+$('#songBanX').onclick = () => window.ESTUDIO.setSong(null);
+$('#songBanL').onclick = () => { const s = window.ESTUDIO.song; if (s && window.ESTUDIO_REP) window.ESTUDIO_REP.viewSong(s.id, s.key); };
 $('#pbVol').addEventListener('input', e => { if (S.base) S.base.vol = +e.target.value; if (S.playing && S.playing.baseGain) S.playing.baseGain.gain.value = +e.target.value; });
 $('#pbRemove').onclick = () => { S.base = null; $('#pbBox').classList.add('hide'); $('#pbPick').firstChild.textContent = 'Escolher música do celular'; updateUi(); };
 function renderTone() {
@@ -479,6 +527,7 @@ function setOut(blob, name) {
   const canShare = !!(navigator.canShare && navigator.canShare({ files: [new File([blob], name, { type: blob.type })] }));
   $('#shareHint').textContent = canShare ? 'No WhatsApp, escolha a conversa com a professora.' : 'Neste aparelho, baixe o arquivo e depois anexe na conversa do WhatsApp com a professora.';
   $('#outBox').classList.remove('hide');
+  try { window.ESTUDIO_REP && window.ESTUDIO_REP.onExport(); } catch (e) {}
   toast('Pronto! Agora é só enviar.');
 }
 $('#shareBtn').onclick = async () => {
@@ -545,5 +594,6 @@ async function renderVideo(mix) {
 updateUi(); renderTracks();
 })();
 </script>
+<script src="rep.js"></script>
 </body>
 </html>
