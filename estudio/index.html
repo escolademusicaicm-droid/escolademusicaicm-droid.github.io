@@ -57,6 +57,16 @@ input[type=range]{width:100%;accent-color:var(--g);height:32px}
     <button class="btn btn-g" type="submit">Entrar</button>
   </form>
   <p class="mut small" style="margin:0">A senha é passada pela escola.</p>
+  <div style="width:100%;max-width:360px;border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:12px">
+    <button class="btn btn-o" type="button" id="gAcc">Aluno do ICM? Entrar com a conta do app</button>
+    <form id="fAcc" class="hide" novalidate style="display:flex;flex-direction:column;gap:12px">
+      <input class="inp" id="aEmail" type="email" placeholder="E-mail do app ICM" autocomplete="email" aria-label="E-mail">
+      <input class="inp" id="aPass" type="password" placeholder="Senha do app ICM" autocomplete="current-password" aria-label="Senha">
+      <p class="err" id="aErr" role="alert"></p>
+      <button class="btn btn-g" type="submit">Entrar com minha conta</button>
+      <p class="mut small" style="margin:0">Com a conta, suas músicas, playlists e retrospectiva aparecem em qualquer celular. Esqueceu a senha? Recupere no <a href="https://app.icmescolademusicaitapeva.com.br" style="color:var(--g)">app do aluno</a>.</p>
+    </form>
+  </div>
 </section>
 
 <!-- ESTÚDIO -->
@@ -85,6 +95,7 @@ input[type=range]{width:100%;accent-color:var(--g);height:32px}
     <button id="mAudio" aria-pressed="true">🎤 Áudio</button>
     <button id="mVideo" aria-pressed="false">🎬 Vídeo</button>
   </div>
+  <div id="kbGravar"></div>
   <div class="tip"><span aria-hidden="true">🎧</span><span><b>Use fone de ouvido para gravar.</b> Sem fone, o microfone pega o som que sai do celular e as vozes ficam emboladas.</span></div>
 
   <div class="card">
@@ -173,6 +184,7 @@ input[type=range]{width:100%;accent-color:var(--g);height:32px}
   <!-- MÚSICAS -->
   <div id="pMus" class="panel hide">
     <div class="hd"><div><h1>Músicas</h1><p class="mut small" style="margin:2px 0 0" id="musCount"></p></div><button class="btn btn-g" id="musAdd">+ Nova música</button></div>
+    <div id="kbMus"></div>
     <input class="inp" id="musQ" type="search" placeholder="Procurar música ou artista" aria-label="Procurar música">
     <div class="card" style="padding:4px 14px" id="musList"></div>
   </div>
@@ -594,6 +606,7 @@ async function renderVideo(mix) {
 updateUi(); renderTracks();
 })();
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="rep.js"></script>
 </body>
 </html>

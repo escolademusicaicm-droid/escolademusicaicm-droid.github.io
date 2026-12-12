@@ -15,8 +15,11 @@ const colorOf = s => COLORS[[...String(s)].reduce((a, c) => a + c.charCodeAt(0),
 /* ---------- dados ---------- */
 const KEY = 'estudio_rep';
 let D = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
-D.songs = D.songs || []; D.pls = D.pls || []; D.ev = D.ev || [];
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { toast('O celular está sem espaço para salvar.'); } };
+D.songs = D.songs || []; D.pls = D.pls || []; D.ev = D.ev || []; D.del = D.del || []; D.desde = D.desde || today();
+const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { toast('O celular está sem espaço para salvar.'); } };
+const save = () => { D.mod = Date.now(); saveLocal(); queuePush(); };
+saveLocal();
+const tomb = (...ids) => ids.forEach(i => { if (i && !D.del.includes(i)) D.del.push(i); });
 const song = id => D.songs.find(s => s.id === id);
 const logEv = (kind, songId, extra = {}) => { D.ev.push({ id: uid(), d: today(), kind, song: songId || null, ...extra }); save(); };
 
@@ -109,7 +112,7 @@ function editSong(id) {
   };
   if ($('#eDel')) $('#eDel').onclick = async () => {
     if (!confirm('Apagar "' + s.titulo + '" do seu repertório? Ela sai também das playlists.')) return;
-    D.songs = D.songs.filter(x => x.id !== id); D.pls.forEach(p => p.itens = p.itens.filter(it => it.song !== id)); save();
+    tomb(id); D.songs = D.songs.filter(x => x.id !== id); D.pls.forEach(p => p.itens = p.itens.filter(it => it.song !== id)); save();
     try { await pbPut(id, null); } catch (e) {}
     closeSheet(); rMus(); toast('Música apagada.');
   };
@@ -124,7 +127,7 @@ function viewSong(id, key) {
   const plays = D.ev.filter(e => e.song === id).length;
   openSheet(`<div class="hd"><button class="iconbtn" data-close aria-label="Voltar">←</button><span style="flex:1"></span><button class="btn btn-o" id="vEd" style="min-height:44px">Editar</button></div>
     <div><h1 style="font-size:28px;overflow-wrap:anywhere">${esc(s.titulo)}</h1><p class="mut" style="margin:4px 0 0">${esc(s.artista || '')}</p></div>
-    <div class="row" style="flex-wrap:wrap;gap:8px">${target ? `<span class="key g">${esc(target)}</span><span class="small mut">${s.tom ? 'meu tom' : 'tom original'}${s.tomOrig && s.tom && s.tomOrig !== s.tom ? ' · original ' + esc(s.tomOrig) : ''}</span>` : '<span class="small mut">Sem tom salvo. Toque em Editar para escolher.</span>'}</div>
+    <div class="row" style="flex-wrap:wrap;gap:8px">${target ? `<button class="key g" data-hear="${esc(target)}" aria-label="Ouvir o tom ${esc(target)}">🔊 ${esc(target)}</button><span class="small mut">${s.tom ? 'meu tom' : 'tom original'}${s.tomOrig && s.tom && s.tomOrig !== s.tom ? ' · original ' + esc(s.tomOrig) : ''}</span>` : '<span class="small mut">Sem tom salvo. Toque em Editar para escolher.</span>'}</div>
     ${s.obs ? `<p class="small" style="margin:0;background:#2A1F08;border:1px solid #5A4210;border-radius:12px;padding:10px 12px">📌 ${esc(s.obs)}</p>` : ''}
     <div class="grid2">
       <button class="btn btn-g" id="vRec">🎙 Gravar com ela</button>
@@ -176,7 +179,7 @@ function editPl(id) {
     if (pl) Object.assign(pl, v); else { pl = { id: uid(), criada: today(), itens: [], ...v }; D.pls.push(pl); }
     save(); rPl(); id ? viewPl(pl.id) : addSongs(pl.id);
   };
-  if ($('#pDel')) $('#pDel').onclick = () => { if (!confirm('Apagar a playlist "' + p.nome + '"?')) return; D.pls = D.pls.filter(x => x.id !== id); save(); closeSheet(); rPl(); toast('Playlist apagada.'); };
+  if ($('#pDel')) $('#pDel').onclick = () => { if (!confirm('Apagar a playlist "' + p.nome + '"?')) return; tomb(id); D.pls = D.pls.filter(x => x.id !== id); save(); closeSheet(); rPl(); toast('Playlist apagada.'); };
 }
 
 function addSongs(pid) {
@@ -239,7 +242,7 @@ function itemOpts(p, i) {
 }
 function markDone(p) {
   const d = p.data && p.data <= today() ? p.data : today();
-  D.ev = D.ev.filter(e => e.pl !== p.id);
+  tomb(...D.ev.filter(e => e.pl === p.id).map(e => e.id)); D.ev = D.ev.filter(e => e.pl !== p.id);
   p.itens.forEach(it => D.ev.push({ id: uid(), d, kind: 'playlist', song: it.song, key: itemKey(it), pl: p.id, oc: p.ocasiao }));
   p.feita = true; p.feitaEm = d; save(); rPl(); toast('Playlist feita! Entrou na sua retrospectiva. 🎉');
 }
@@ -253,7 +256,7 @@ function play(pid, i) {
 }
 function drawPlay() {
   const { p, i } = P, it = p.itens[i], s = song(it.song), k = itemKey(it), sh = s.tomOrig && k ? shift(s.tomOrig, k) : 0, L = renderLyrics(s.letra, sh, k);
-  $('#play').innerHTML = `<div class="ph"><div class="row"><button class="iconbtn" id="pyX" aria-label="Fechar">✕</button><span style="flex:1;min-width:0"><span class="mut small">${i + 1} de ${p.itens.length} · ${esc(p.nome)}</span><b style="display:block;font-size:19px;line-height:1.2;overflow-wrap:anywhere">${esc(s.titulo)}</b></span>${k ? `<span class="key g">${esc(k)}</span>` : ''}</div>
+  $('#play').innerHTML = `<div class="ph"><div class="row"><button class="iconbtn" id="pyX" aria-label="Fechar">✕</button><span style="flex:1;min-width:0"><span class="mut small">${i + 1} de ${p.itens.length} · ${esc(p.nome)}</span><b style="display:block;font-size:19px;line-height:1.2;overflow-wrap:anywhere">${esc(s.titulo)}</b></span>${k ? `<button class="key g" data-hear="${esc(k)}" aria-label="Ouvir o tom ${esc(k)}">🔊 ${esc(k)}</button>` : ''}</div>
     <div class="tools"><button class="chip" data-fs="-1">A−</button><button class="chip" data-fs="1">A+</button><button class="chip" id="pySc" aria-pressed="${scrollSpd > 0}">${scrollSpd ? 'Rolando ' + scrollSpd + 'x' : 'Rolar sozinha'}</button>${s.link ? `<a class="chip" href="${esc(s.link)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">▶ Ouvir</a>` : ''}<button class="chip" id="pyRec">🎙 Gravar</button></div></div>
     <div class="pb" id="pyBody">${s.obs ? `<p class="small" style="margin:0 0 14px;color:var(--am)">📌 ${esc(s.obs)}</p>` : ''}${s.letra ? `<pre class="lyr${L.mono ? ' mono' : ''}" style="font-size:${fs}px">${L.html}</pre>` : `<p class="empty">Esta música não tem letra salva.</p>`}</div>
     <div class="pf"><button class="btn btn-o" id="pyPrev" ${i ? '' : 'disabled'}>‹ Anterior</button><span class="mut small">${i + 1}/${p.itens.length}</span>${i < p.itens.length - 1 ? '<button class="btn btn-w" id="pyNext">Próxima ›</button>' : `<button class="btn btn-g" id="pyEnd">${p.feita ? 'Terminar' : '✓ Terminei'}</button>`}</div>`;
@@ -296,13 +299,16 @@ function rRet() {
       <span class="small" style="letter-spacing:.12em;font-weight:600;opacity:.85">SUA RETROSPECTIVA</span>
       <b style="font-family:'Space Grotesk',Inter,sans-serif;font-size:64px;line-height:.9">${year}</b>
       <span style="font-size:18px;font-weight:600">Seu ano na música${who() ? ', ' + esc(who()) : ''}</span>
+      <span class="small" style="opacity:.85">Contando desde ${dBR(D.desde)}, quando você começou a usar o Estúdio.</span>
       <span class="small" style="opacity:.85">${has ? `${st.sung.length} vezes cantando ou tocando · ${st.pls.length} playlists · ${st.grav} gravações` : 'Ainda não tem nada neste ano.'}</span>
       <button class="btn btn-w" id="retGo" ${has ? '' : 'disabled'} style="margin-top:6px">▶ Ver minha retrospectiva</button>
     </div>
     ${yrs.length > 1 ? `<div class="tools">${yrs.map(y => `<button class="chip" data-yr="${y}" aria-pressed="${y === year}">${y}</button>`).join('')}</div>` : ''}
     <div class="card"><b>Como ela é montada</b><p class="mut small" style="margin:6px 0 0">Conta tudo o que você marca no Estúdio: playlists feitas (✓ Terminei), músicas marcadas com <b>✓ Cantei / toquei hoje</b> e as gravações que você junta no passo 5. Quanto mais você marca, mais bonita ela fica.</p></div>
-    <div class="card"><b>Cópia de segurança</b><p class="mut small" style="margin:6px 0 10px">Suas músicas, playlists e retrospectiva ficam só neste celular. Salve uma cópia para não perder se trocar de aparelho. Os playbacks não vão na cópia.</p>
+    <div class="card" id="accCard"></div>
+    <div class="card"><b>Cópia em arquivo</b><p class="mut small" style="margin:6px 0 10px">Além da conta, você pode guardar um arquivo com tudo. Os playbacks não vão na cópia.</p>
       <div class="grid2"><button class="btn btn-o" id="bkSave">Salvar cópia</button><label class="btn btn-o file">Restaurar cópia<input type="file" id="bkLoad" accept=".json,application/json"></label></div></div>`;
+  rAcc();
   if (has) $('#retGo').onclick = () => story(stats(year));
   $$('[data-yr]').forEach(b => b.onclick = () => { year = +b.dataset.yr; rRet(); });
   $('#bkSave').onclick = async () => {
@@ -328,7 +334,7 @@ const who = () => ($('#who')?.value || '').trim().split(' ')[0];
 function slides(st) {
   const n = who(), out = [];
   const av = s => `<span class="av" style="background:${colorOf(s.titulo)}">${esc(s.titulo.trim()[0].toUpperCase())}</span>`;
-  out.push({ bg: '#1E3A8A', fg: '#fff', h: `<span class="lbl">Sua retrospectiva</span><p class="big" style="font-size:96px">${year}</p><h2 style="font-size:26px">Seu ano na música${n ? ', ' + esc(n) : ''}</h2><p style="opacity:.85;margin:0">Músicas, tons, playlists e gravações. Tudo em poucos toques.</p>` });
+  out.push({ bg: '#1E3A8A', fg: '#fff', h: `<span class="lbl">Sua retrospectiva</span><p class="big" style="font-size:96px">${year}</p><h2 style="font-size:26px">Seu ano na música${n ? ', ' + esc(n) : ''}</h2><p style="opacity:.85;margin:0">Músicas, tons, playlists e gravações desde ${dBR(D.desde)}, quando você começou a usar o Estúdio.</p>` });
   out.push({ bg: '#D6DCFF', fg: '#14183A', h: `<p style="margin:0;font-weight:600">Você cantou ou tocou</p><p class="big" style="font-size:110px;color:#2D3A8C">${st.sung.length}</p><h2 style="font-size:24px">${st.sung.length === 1 ? 'vez' : 'vezes'} em ${year}</h2><p style="margin:0;opacity:.8">${st.distintas} ${st.distintas === 1 ? 'música diferente' : 'músicas diferentes'} em ${st.days} ${st.days === 1 ? 'dia' : 'dias'}.</p>${st.mes ? `<p class="stat" style="margin:6px 0 0;background:rgba(45,58,140,.12)">📅 <b style="display:inline;font-size:16px;font-family:Inter">${st.mes.m[0].toUpperCase() + st.mes.m.slice(1)}</b> foi seu mês mais ativo · ${st.mes.n} ${st.mes.n === 1 ? 'dia' : 'dias'}</p>` : ''}` });
   const mx = Math.max(...st.wk), wi = st.wk.indexOf(mx);
   if (mx > 0) out.push({ bg: '#0B0B0B', fg: '#fff', h: `<h2 style="font-size:32px">${DIAS[wi][0].toUpperCase() + DIAS[wi].slice(1)} foi seu dia</h2><p style="margin:0;opacity:.8">${mx} dos seus ${st.days} dias de música caíram nesse dia da semana.</p><div class="wk" style="margin-top:20px">${st.wk.map((v, i) => `<div><b>${v}</b><i class="${i === wi ? 'top' : ''}" style="height:${Math.max(4, v / mx * 120)}px"></i><span style="opacity:.7">${'DSTQQSS'[i]}</span></div>`).join('')}</div>` });
@@ -388,6 +394,99 @@ async function shareCard(st) {
   if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Imagem baixada. Poste nos stories!');
 }
+
+/* ---------- OUVIR O TOM (acorde) ---------- */
+const PT = ['Dó', 'Dó#', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Fá#', 'Sol', 'Lá♭', 'Lá', 'Si♭', 'Si'];
+const keyName = k => { const p = parseKey(k); return p ? PT[p.n] + (p.min ? ' menor' : ' maior') : k; };
+let kctx = null, kMin = false, kOn = '';
+function playKey(k) {
+  const p = parseKey(k); if (!p) return;
+  try { kctx = kctx || new (window.AudioContext || window.webkitAudioContext)(); if (kctx.state === 'suspended') kctx.resume(); } catch (e) { toast('Este aparelho não conseguiu tocar o som.'); return; }
+  const c = kctx, out = c.createDynamicsCompressor(); out.connect(c.destination);
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(out);
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  const note = (m, t, dur, v) => {
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(v * 0.35, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); g.connect(lp);
+    [['triangle', 1, 1], ['sine', 2, 0.35], ['sine', 3, 0.12]].forEach(([ty, mul, a]) => { const o = c.createOscillator(), og = c.createGain(); o.type = ty; o.frequency.value = hz(m) * mul; og.gain.value = a; o.connect(og).connect(g); o.start(t); o.stop(t + dur + 0.05); });
+  };
+  const r = 60 + p.n - (p.n > 7 ? 12 : 0), third = p.min ? 3 : 4, t = c.currentTime + 0.05;
+  note(r, t, 1.0, 0.32);
+  [0, third, 7].forEach((iv, i) => note(r + iv, t + 1.0 + i * 0.12, 2.6 - i * 0.12, 0.2));
+  note(r - 12, t + 1.0, 2.6, 0.22); note(r + 12, t + 1.36, 2.2, 0.12);
+}
+function kbar(sel) {
+  const el = $(sel); if (!el) return;
+  el.innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="hd"><b>🎹 Ouvir o tom</b><span class="seg2" role="group" aria-label="Maior ou menor"><button data-kmin="0" aria-pressed="${!kMin}">Maior</button><button data-kmin="1" aria-pressed="${kMin}">Menor</button></span></div>
+    <div class="kbar">${KEYS.map((k, i) => { const kk = k + (kMin ? 'm' : ''); return `<button data-hear="${kk}" class="${kOn === kk ? 'on' : ''}" aria-label="${keyName(kk)}"><b>${kk}</b><span>${PT[i]}</span></button>`; }).join('')}</div>
+    <p class="mut small" style="margin:0" data-know>${kOn ? `🔊 <b style="color:#fff">${keyName(kOn)} (${kOn})</b>: primeiro a nota, depois o acorde.` : 'Toque num tom para ouvir a nota e o acorde em que você vai cantar.'}</p></div>`;
+}
+const kbars = () => { kbar('#kbGravar'); kbar('#kbMus'); };
+document.addEventListener('click', e => {
+  const m = e.target.closest('[data-kmin]'); if (m) { kMin = m.dataset.kmin === '1'; kbars(); return; }
+  const h = e.target.closest('[data-hear]'); if (!h) return;
+  playKey(h.dataset.hear); if (h.closest('.kbar')) { kOn = h.dataset.hear; kbars(); }
+});
+kbars();
+
+/* ---------- CONTA (mesmo login do app ICM) ---------- */
+const SB_URL = 'https://adwbsiyfmnkmhrqzgrow.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFkd2JzaXlmbW5rbWhycXpncm93Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMTE5MDQsImV4cCI6MjExMTg4NzkwNH0.kAaOSzjQ-HfSEF6-briG9A49ufFTh5inX9GmOA3Hjn0';
+const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'icm-estudio-auth' } }) : null;
+let user = null, syncAt = null, syncErr = '', pushT = 0;
+function queuePush() { if (!user) return; clearTimeout(pushT); pushT = setTimeout(push, 1500); }
+async function push() {
+  if (!sb || !user) return;
+  const { error } = await sb.from('estudio_dados').upsert({ user_id: user.id, dados: D, updated_at: new Date().toISOString() });
+  syncErr = error ? (/estudio_dados|relation|schema cache/i.test(error.message) ? 'A escola ainda está ligando o salvamento na conta. Por enquanto fica salvo só neste celular.' : 'Sem internet agora. Salvo neste celular; envio depois.') : '';
+  if (!error) syncAt = new Date(); rAccSafe();
+}
+function merge(R) {
+  const del = new Set([...(D.del || []), ...(R.del || [])]), remoteWins = (R.mod || 0) > (D.mod || 0);
+  const un = (a = [], b = []) => { const m = new Map(); (remoteWins ? [...a, ...b] : [...b, ...a]).forEach(x => x && x.id && m.set(x.id, x)); return [...m.values()].filter(x => !del.has(x.id)); };
+  D.songs = un(D.songs, (R.songs || []).map(s => ({ ...s, temPb: D.songs.find(x => x.id === s.id)?.temPb || false })));
+  D.pls = un(D.pls, R.pls); D.ev = un(D.ev, R.ev); D.del = [...del];
+  D.desde = [D.desde, R.desde].filter(Boolean).sort()[0] || today();
+  D.mod = Math.max(D.mod || 0, R.mod || 0);
+}
+async function pull() {
+  if (!sb || !user) return;
+  const { data, error } = await sb.from('estudio_dados').select('dados').eq('user_id', user.id).maybeSingle();
+  if (error) { syncErr = /estudio_dados|relation|schema cache/i.test(error.message) ? 'A escola ainda está ligando o salvamento na conta. Por enquanto fica salvo só neste celular.' : 'Sem internet agora. Salvo neste celular.'; rAccSafe(); return; }
+  if (data && data.dados) merge(data.dados);
+  saveLocal(); await push(); rMus(); rPl(); if (!$('#pRet').classList.contains('hide')) rRet();
+}
+async function setUser(u) {
+  user = u || null;
+  if (user && sb) {
+    const { data } = await sb.from('profiles').select('nome').eq('id', user.id).maybeSingle();
+    if (data?.nome && !$('#who').value.trim()) { $('#who').value = data.nome; try { localStorage.setItem('estudio_who', JSON.stringify(data.nome)); } catch (e) {} }
+    await pull();
+  }
+  rAccSafe();
+}
+const rAccSafe = () => { if ($('#accCard')) rAcc(); };
+function rAcc() {
+  const el = $('#accCard'); if (!el) return;
+  if (!sb) { el.innerHTML = '<b>Sua conta</b><p class="mut small" style="margin:6px 0 0">Sem conexão com a conta agora. Tudo continua salvo neste celular.</p>'; return; }
+  el.innerHTML = user ? `<b>☁️ Salvo na sua conta</b><p class="mut small" style="margin:6px 0 10px">${esc(user.email)}<br>${syncErr ? '<span style="color:var(--am)">' + esc(syncErr) + '</span>' : syncAt ? 'Sincronizado às ' + syncAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '. Entre com o mesmo login em outro celular e está tudo lá.' : 'Sincronizando…'}</p>
+      <p class="mut small" style="margin:0 0 10px">Os playbacks ficam só no celular onde você escolheu.</p><button class="btn btn-o" id="accOut" style="width:100%">Sair da conta neste celular</button>`
+    : `<b>Guarde tudo na sua conta</b><p class="mut small" style="margin:6px 0 10px">Entre com o mesmo e-mail e senha do app ICM. Suas músicas, playlists e retrospectiva ficam guardadas e aparecem em qualquer celular.</p>
+      <form id="accF" style="display:flex;flex-direction:column;gap:10px" novalidate><input class="inp" id="accE" type="email" placeholder="E-mail do app ICM" autocomplete="email" aria-label="E-mail"><input class="inp" id="accP" type="password" placeholder="Senha" autocomplete="current-password" aria-label="Senha"><p class="err" id="accErr" role="alert"></p><button class="btn btn-g" type="submit">Entrar e salvar na conta</button></form>`;
+  if ($('#accOut')) $('#accOut').onclick = async () => { if (!confirm('Sair da conta? O que já está neste celular continua aqui.')) return; await sb.auth.signOut(); user = null; rAcc(); };
+  if ($('#accF')) $('#accF').onsubmit = async e => { e.preventDefault(); const r = await login($('#accE').value, $('#accP').value); if (r) $('#accErr').textContent = r; };
+}
+const errPt = m => /Invalid login/i.test(m) ? 'E-mail ou senha incorretos.' : /Email not confirmed/i.test(m) ? 'Confirme seu e-mail pelo link que o app ICM enviou.' : /rate limit/i.test(m) ? 'Muitas tentativas. Espere um minuto.' : /fetch|network/i.test(m) ? 'Sem internet. Tente de novo.' : 'Não deu certo: ' + m;
+async function login(email, pass) {
+  email = String(email || '').trim(); if (!email || !pass) return 'Escreva o e-mail e a senha.';
+  if (!sb) return 'Sem conexão com a conta agora.';
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+  if (error) return errPt(error.message);
+  await setUser(data.user); toast('Pronto! Agora fica tudo salvo na sua conta.'); return '';
+}
+function openStudioAcc() { $('#gate').style.display = 'none'; $('#studio').style.display = 'flex'; }
+$('#gAcc').onclick = () => { $('#fAcc').classList.toggle('hide'); $('#aEmail').focus(); };
+$('#fAcc').onsubmit = async e => { e.preventDefault(); $('#aErr').textContent = ''; const r = await login($('#aEmail').value, $('#aPass').value); if (r) { $('#aErr').textContent = r; return; } openStudioAcc(); };
+if (sb) sb.auth.getSession().then(({ data }) => { if (data.session) { openStudioAcc(); setTimeout(() => setUser(data.session.user), 0); } });
 
 /* ---------- ligação com o gravador ---------- */
 window.ESTUDIO_REP = { onExport() { const s = window.ESTUDIO?.song; logEv('gravacao', s?.id || null, { key: s?.key || '' }); }, viewSong, recordWith };
