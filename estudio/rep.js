@@ -445,7 +445,7 @@ kbars();
 /* ---------- CONTA (mesmo login do app ICM) ---------- */
 const ON_APP = /^app\./.test(location.hostname) || /[?&]app=1/.test(location.search);
 const SB_URL = 'https://adwbsiyfmnkmhrqzgrow.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFkd2JzaXlmbW5rbWhycXpncm93Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMTE5MDQsImV4cCI6MjExMTg4NzkwNH0.kAaOSzjQ-HfSEF6-briG9A49ufFTh5inX9GmOA3Hjn0';
+const SB_KEY = 'sb_publishable_4bUprxZzV7n2cSgeXh98Vg_Xe-lmtTj';
 const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, { auth: Object.assign({ persistSession: true, autoRefreshToken: true }, ON_APP ? {} : { storageKey: 'icm-estudio-auth' }) }) : null;
 let user = null, syncAt = null, syncErr = '', pushT = 0;
 function queuePush() { if (!user) return; clearTimeout(pushT); pushT = setTimeout(push, 1500); }
