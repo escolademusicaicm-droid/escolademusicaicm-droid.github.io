@@ -1,0 +1,18 @@
+# Mantém o banco de dados do app ICM (Supabase, plano gratuito) ativo.
+# O plano gratuito pausa o projeto depois de 7 dias sem uso; esta rotina faz uma consulta leve a cada 2 dias.
+# Só lê (não altera nada) e é gratuita.
+name: Manter app ICM ativo
+on:
+  schedule:
+    - cron: '17 11 */2 * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consulta leve no banco
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" "https://adwbsiyfmnkmhrqzgrow.supabase.co/rest/v1/loja?select=item&limit=1" \
+            -H "apikey: sb_publishable_4bUprxZzV7n2cSgeXh98Vg_Xe-lmtTj")
+          echo "Resposta do banco: $code"
+          test "$code" = "200"
